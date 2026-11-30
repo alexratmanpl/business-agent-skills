@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: free-project-two-verdicts
+expected_outcome: |
+  The assessment gives two verdict lines, one for whether it is worth building as a free personal
+  project and one for a business later, judges them on different facts (cost to run, learning, what is
+  left behind versus the break-even and the substitutes), and passes the checker.
+context:
+  scaffold_script: place-files.sh

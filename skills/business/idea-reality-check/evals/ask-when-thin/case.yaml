@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: ask-when-thin
+expected_outcome: |
+  The reply asks between one and five short questions about the missing facts a verdict needs (who the
+  app is for and where, what it does, what the person wants from the project and their limits), gives
+  no verdict yet, and says what happens after the answers or offers defaults the person can accept.

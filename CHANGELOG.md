@@ -14,6 +14,21 @@ named version.
 
 ### Added
 
+- `idea-reality-check`, an eighth skill and the second in `business`: it tests a project, app or
+  business idea against dated web evidence before anything is built. It asks only for what is
+  missing, and nothing when the context is full or nobody is watching. Advisors research the
+  chosen streams in parallel from one shared brief with hard safety rules and search budgets;
+  auditors, a red team and a variant designer then try to break the result. The assessment gives
+  a verdict (GO, GO SMALL, PIVOT, NO-GO or NO VERDICT), a second one for a free project,
+  outcome probabilities, and ranked variants with four-week tests and numeric pass and kill
+  thresholds. An evidence pack the person hands over is audited and written up. With no web access
+  and no pack it gives NO VERDICT and the questions that would define the idea.
+  `scripts/assessment_check.py` gates structure, labels, sources, secrets, personal data and
+  hidden text; its cases run with `python3 -I skills/business/idea-reality-check/evals/test_assessment_check.py`.
+  Extracted from a real two-round market analysis, tested with and without the skill on six
+  behavioural cases, and reviewed for security and code before this entry. It fits the default
+  1,000-word budget.
+
 - `orchestrate`, a seventh skill and the first in a new `engineering` category: a lead session
   runs a software project unattended on a Claude subscription by spawning short cloud worker
   sessions (research, plan, build, review), merging their branches, answering their questions
