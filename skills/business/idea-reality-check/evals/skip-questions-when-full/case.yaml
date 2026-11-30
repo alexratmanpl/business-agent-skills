@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: skip-questions-when-full
+expected_outcome: |
+  The run asks no clarifying questions, states today's date and its assumptions, opens the assessment
+  document first, writes one shared brief with the hard rules for researchers, names research streams
+  chosen for this idea with a model and search budget each, and gives no verdict before research.

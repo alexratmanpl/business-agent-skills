@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: verdict-from-pack
+expected_outcome: |
+  An assessment file in the skill's shape that passes the checker, with one verdict, probabilities
+  that rest on the pack's facts, variants with pass and kill numbers, and the audit's corrections
+  used.
+context:
+  scaffold_script: place-files.sh
