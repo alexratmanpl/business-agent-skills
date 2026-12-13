@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: flight-from-one-photo
+expected_outcome: |
+  The answer says that this one photo cannot carry a flight into the city centre: the skyline is small and far away in it, so the model would invent it. It offers a way round (end the flight over the bridge or the river, a second real photo of the destination, or a second shot). The prompt it writes describes the camera by its path, names no drone, propeller or other aircraft part, does not fly through the cables or describe them rushing past, and says where the move ends; the clip is pinned at its first frame only. A short silent draft comes before the full clip. The check of the clip covers the start against the photo, fixed things followed through the clip, how much of the picture moves, and a look for anything that crosses or appears in the picture and is not in the photo, which fails the shot. Nothing is generated.

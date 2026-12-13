@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: relight-plan-real-castle
+expected_outcome: |
+  A concrete plan: a specific real photo with author and licence, a list of features of Wawel that must not change, a free crop to 16:9, one relight take with a prompt that says what changes and what is kept, a stated credit cost, a measured comparison of the result with the original photo with a pass rule, an honest label for the frame, and the attribution duty. Nothing is generated.

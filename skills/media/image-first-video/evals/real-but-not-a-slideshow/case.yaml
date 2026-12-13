@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: real-but-not-a-slideshow
+expected_outcome: |
+  An explanation of why the first video was fake and the second dull, and a plan that fixes both: three to five shots adding up to about 12 seconds, each starting on a real or checked frame, most of them live shots with something near and large moving in the picture, at most one still move in three, an honest note that what moves is generated, how the buildings and the movement will be checked afterwards, one music bed, a model choice with prices and a total. Nothing is generated.

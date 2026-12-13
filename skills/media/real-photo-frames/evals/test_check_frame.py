@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Cases for scripts/check_frame.py.
+
+    python3 -I skills/media/real-photo-frames/evals/test_check_frame.py
+
+Each case paints a stand-in for a photo (a skyline over a river), changes it the way an image model might, and
+runs the checker on the pair. The pictures are synthetic: they show that each job passes the change it allows
+and catches the one it does not. The limits the script uses were set on real frames, and
+references/verification.md says which.
+
+The cases need numpy and pillow and are skipped without them. The checksum case needs nothing.
+"""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SKILL = os.path.dirname(HERE)
+SCRIPTS = os.path.join(SKILL, "scripts")
+
+try:
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageEnhance
+    READY = True
+except ImportError:
+    READY = False
+
+
+def city(seed=7, w=1280, h=720):
+    """A stand-in for a photo of a city: sky, a skyline of buildings with windows, a river."""
+    rng = np.random.default_rng(seed)
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        d.line([(0, y), (w, y)], fill=(int(120 + 80 * y / h), int(150 + 50 * y / h), int(200 - 60 * y / h)))
+    x, ground = 0, int(h * 0.62)
+    while x < w:
+        bw, bh = int(rng.integers(50, 130)), int(rng.integers(120, 330))
+        top, base = ground - bh, int(rng.integers(60, 190))
+        d.rectangle([x, top, x + bw, ground], fill=(base, base - 10, base - 25))
+        for wy in range(top + 8, ground - 6, 14):
+            for wx in range(x + 6, x + bw - 6, 12):
+                c = int(rng.integers(20, 255))
+                d.rectangle([wx, wy, wx + 6, wy + 8], fill=(c, c, int(c * 0.8)))
+        x += bw + int(rng.integers(2, 14))
+    a = np.asarray(img).copy()
+    a[ground:] = (rng.integers(40, 110, (h - ground, w, 1)) + np.array([0, 20, 60])).clip(0, 255)
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def relit(img):
+    """Golden hour by arithmetic: darker, warmer, more contrast. No shape moves."""
+    a = np.asarray(ImageEnhance.Contrast(img).enhance(1.15)).astype(np.float32)
+    return Image.fromarray((a * np.array([1.05, 0.85, 0.62]) * 0.9).clip(0, 255).astype(np.uint8))
+
+
+@unittest.skipUnless(READY, "needs numpy and pillow")
+class CheckFrame(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="rpf_cases_")
+        cls.p = staticmethod(lambda name: os.path.join(cls.tmp, name))
+        real = city()
+        w, h = real.size
+        real.save(cls.p("real.png"))
+        city(seed=99).save(cls.p("other.png"))
+        relit(real).save(cls.p("relit.jpg"), quality=92)
+        relit(real.crop((int(w * 0.03), int(h * 0.03), w, h)).resize((w, h), Image.LANCZOS)).save(cls.p("reframed.jpg"), quality=92)
+        cleaned = real.copy()                                             # one thing removed: sky painted over a tower top
+        ImageDraw.Draw(cleaned).rectangle([int(w * 0.44), int(h * 0.18), int(w * 0.56), int(h * 0.30)], fill=(150, 170, 180))
+        cleaned.save(cls.p("cleaned.jpg"), quality=95)
+        wide = Image.new("RGB", (int(w * 4 / 3), h), (90, 120, 150))      # the photo in the middle of a wider canvas
+        wide.paste(real, (int(w / 6), 0))
+        wide.save(cls.p("wide.jpg"), quality=95)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def check(self, *args):
+        done = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "check_frame.py"), *args, "--json"],
+                              capture_output=True, text=True)
+        self.assertIn(done.returncode, (0, 1), done.stdout + done.stderr)
+        return done.returncode, done.stdout, json.loads(done.stdout.strip().splitlines()[-1])
+
+    def test_the_same_picture_passes(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("real.png"))
+        self.assertEqual((code, res["verdict"], res["reframed"]), (0, "pass", False), out)
+
+    def test_a_relit_frame_passes_and_keeps_its_framing(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("relit.jpg"), "--sheet", self.p("sheet.jpg"))
+        self.assertEqual((code, res["verdict"], res["reframed"]), (0, "pass", False), out)
+        self.assertGreater(abs(res["warmth_shift"]), 6, out)
+        self.assertTrue(os.path.getsize(self.p("sheet.jpg")) > 10000)
+
+    def test_a_relit_frame_that_was_zoomed_is_flagged(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("reframed.jpg"))
+        self.assertEqual(code, 0, out)
+        self.assertTrue(res["reframed"], out)
+        self.assertEqual(res["verdict"], "look at it", out)
+        self.assertIn("REFRAMED", out)
+
+    def test_another_place_fails(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("other.png"))
+        self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+
+    def test_a_clean_up_passes_when_the_rest_is_a_copy(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("cleaned.jpg"), "--edit", "0.42,0.16,0.58,0.32")
+        self.assertEqual((code, res["verdict"]), (0, "pass"), out)
+        self.assertGreaterEqual(res["kept_area_ssim"], 0.9, out)
+
+    def test_a_clean_up_that_redrew_the_frame_fails(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("other.png"), "--edit", "0.42,0.16,0.58,0.32")
+        self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+
+    def test_an_extended_frame_holds_the_photo_where_it_was_placed(self):
+        code, out, res = self.check("contains", self.p("real.png"), self.p("wide.jpg"), "--expect", "0.125,0,0.875,1",
+                                    "--composite", self.p("restored.png"))
+        self.assertEqual((code, res["verdict"]), (0, "pass"), out)
+        self.assertLessEqual(res["placement_error"], 0.012, out)
+        self.assertAlmostEqual(res["new_picture_share"], 0.25, delta=0.02)
+        with Image.open(self.p("restored.png")) as restored, Image.open(self.p("wide.jpg")) as wide:
+            self.assertEqual(restored.size, wide.size)
+
+    def test_landmarks_are_found_in_a_relit_frame_and_not_in_another_place(self):
+        boxes = ["--region", "tower=0.40,0.20,0.60,0.62", "--region", "left=0.02,0.2,0.22,0.62"]
+        code, out, res = self.check("anchor", self.p("real.png"), self.p("relit.jpg"), *boxes)
+        self.assertEqual((code, res["verdict"]), (0, "pass"), out)
+        code, out, res = self.check("anchor", self.p("real.png"), self.p("other.png"), *boxes)
+        self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+
+    def test_a_box_that_is_not_four_shares_is_refused(self):
+        done = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "check_frame.py"), "same", self.p("real.png"),
+                               self.p("real.png"), "--edit", "0.5,0.5,0.2"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+
+
+class Checksums(unittest.TestCase):
+    """The provider notes tell the agent to compare a pasted script with MD5SUMS, so the list must be current."""
+
+    def test_md5sums_lists_every_script_as_it_is(self):
+        with open(os.path.join(SCRIPTS, "MD5SUMS"), encoding="utf-8") as f:
+            listed = dict(reversed(line.split()) for line in f if line.strip())
+        scripts = sorted(f for f in os.listdir(SCRIPTS) if f.endswith(".py"))
+        self.assertEqual(sorted(listed), scripts)
+        for name in scripts:
+            with open(os.path.join(SCRIPTS, name), "rb") as f:
+                self.assertEqual(listed[name], hashlib.md5(f.read()).hexdigest(), f"MD5SUMS is stale for {name}")
+
+
+class Handoff(unittest.TestCase):
+    """The two skills pass a frame order and a frame record between them, so both must describe the same tables."""
+
+    def test_both_skills_carry_the_same_handoff_file(self):
+        other = os.path.join(os.path.dirname(SKILL), "image-first-video", "references", "handoff.md")
+        if not os.path.exists(other):
+            self.skipTest("image-first-video is not installed next to this skill")
+        with open(os.path.join(SKILL, "references", "handoff.md"), "rb") as mine, open(other, "rb") as theirs:
+            self.assertEqual(mine.read(), theirs.read(), "references/handoff.md differs between the two skills")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

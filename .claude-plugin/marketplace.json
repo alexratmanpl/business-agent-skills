@@ -4,12 +4,12 @@
     "name": "alexratmanpl",
     "url": "https://github.com/alexratmanpl"
   },
-  "description": "Agent skills for business and career work, installable as a Claude Code plugin.",
+  "description": "Agent skills for business, career and media work, installable as a Claude Code plugin.",
   "plugins": [
     {
       "name": "business-agent-skills",
       "source": "./",
-      "description": "Work out which direction to take, research a company, judge whether you fit a role, prepare for the interview, get the money right, and plan how to learn what a goal demands, and run a software project through budget-capped agent sessions.",
+      "description": "Work out which direction to take, research a company, judge whether you fit a role, prepare for the interview, get the money right, and plan how to learn what a goal demands, run a software project through budget-capped agent sessions, and turn real photos into frames and short films that are checked for staying real.",
       "category": "productivity",
       "keywords": [
         "company-research",
@@ -21,7 +21,10 @@
         "learning-path",
         "orchestration",
         "multi-agent",
-        "claude-code"
+        "claude-code",
+        "image-to-video",
+        "ai-video",
+        "real-photos"
       ]
     }
   ]

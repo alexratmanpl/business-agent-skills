@@ -14,6 +14,27 @@ named version.
 
 ### Added
 
+- `real-photo-frames` and `image-first-video`, an eighth and a ninth skill and the first in a new
+  `media` category: short films of real places that stay real. The first finds photos, checks each
+  for place, authenticity and licence, makes frames from them with an image model (crop, relight,
+  clean-up, extend, new view) and measures every result against its photo. The second plans the
+  shots, animates the frames with an image-to-video model, checks each clip and finishes in an
+  edit. They pass a frame order and a frame record between them, in one file that both carry
+  (`references/handoff.md`), and each works without the other.
+- `image-first-video` ships `scripts/check_clip.py`, a gate that fails a clip when it does not
+  start on its frame, when a building boxed on that frame changes, or when a shot planned as alive
+  has nothing moving in it. It names the moments at which something crosses the picture and writes
+  the clip every half second for a person to judge, because it cannot tell a pylon from an
+  invented streak. `scripts/assemble.py` and `scripts/beat_grid.py` make the edit;
+  `scripts/motion_profile.py` measures how much of a clip moves on its own.
+- `real-photo-frames` ships `scripts/check_frame.py`, a gate that fails a generated frame whose
+  outlines, kept area or landmarks no longer match its photo.
+- Both are on the file layout from the start. `image-first-video` declares a `SKILL.md` budget of
+  1,250 words; `real-photo-frames` takes the default. What each knows about models, prices, shots
+  and sources lives under `references/`, with a `facts.md` that says for every rule whether it is
+  official, third-party, seen once in a run of our own, or untested. Script cases and behavioural
+  cases are in `evals/`, which packaging leaves out.
+
 - `orchestrate`, a seventh skill and the first in a new `engineering` category: a lead session
   runs a software project unattended on a Claude subscription by spawning short cloud worker
   sessions (research, plan, build, review), merging their branches, answering their questions

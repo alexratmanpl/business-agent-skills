@@ -1,6 +1,6 @@
 # Agent instructions
 
-Seven Agent Skills for business, career and engineering work, built on the
+Nine Agent Skills for business, career, engineering and media work, built on the
 [Agent Skills open standard](https://agentskills.io).
 
 Skills live at `skills/<category>/<skill-name>/SKILL.md`. Categories organise the repo only —
