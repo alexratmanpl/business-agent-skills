@@ -1,6 +1,6 @@
 # Checking clips
 
-"Real" is a claim and so is "alive", so check both. Realness is checked at three points: the photos, the frames, the clips. The first two are done by the real-photo-frames skill and arrive in its frame record; this file covers what you check on arrival, the clips, and the wording of the report. Source codes like [S4] point to `facts.md`.
+"Real" is a claim and so is "alive", so check both. Realness is checked at three points: the photos, the frames, the clips. The first two are done by the real-photo-frames skill and arrive in its frame record; this file covers what you check on arrival, the clips, and the wording of the report. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made. Source codes like [S4] point to `facts.md`.
 
 Contents: [1 Frames, on arrival](#1-frames-on-arrival) · [2 The clip check](#2-the-clip-check) · [3 Did it start on the frame?](#3-did-it-start-on-the-frame) · [4 Is the place still the place?](#4-is-the-place-still-the-place) · [5 Is it alive?](#5-is-it-alive) · [6 Does anything cross the picture?](#6-does-anything-cross-the-picture) · [7 Look at it](#7-look-at-it) · [8 Keep, trim or redo](#8-keep-trim-or-redo) · [9 The report](#9-what-to-say-in-the-report) · [10 Publishing](#10-publishing)
 
@@ -65,11 +65,11 @@ A live shot has no last frame to compare with, so follow the things that must no
 | Verdict | Meaning | What to do |
 |---|---|---|
 | holds | Found at every second with a match of 0.75 or more | Nothing |
-| look at it | The match fell to between 0.60 and 0.75; or the thing was not found at one moment and came back; or it was found at under half its size | Look at the contact sheet at that second. A near building that the camera approaches changes its angle and scores lower while staying the same building. A thing that vanished and came back was hidden, often by whatever section 6 points at. A thing that shrank that far is usually a false match |
-| changed or lost | Below 0.60 and not found again: the clip fails | Treat it as redrawn until your eyes say otherwise. Trim the clip before that second or redo it |
-| out of the picture | The camera moved past it: it was found, well, with most of it past the edge, or it was not found where the move of the other things leads it out | Not counted. Box something nearer the middle if too many leave; when none is followed to the end, the check says so as a LOOK |
+| look at it | The match fell to between 0.60 and 0.75; or the thing was not found at one moment and came back; or it was found at under half its size; or, under a moving camera, it jumped further than the move and its own lead explain | Look at the contact sheet at that second. A near building that the camera approaches changes its angle and scores lower while staying the same building, and passes faster than far ones. A thing that vanished and came back was hidden, often by whatever section 6 points at. A thing that shrank that far is usually a false match |
+| changed or lost | Below 0.60 and not found again, or found away from its place while the camera stood still: the clip fails | Treat it as redrawn until your eyes say otherwise. Trim the clip before that second or redo it |
+| out of the picture | The camera move has carried most of it past the edge | Not counted. Box something nearer the middle if too many leave; when none is followed to the end, the check says so as a LOOK |
 
-A thing that is sliding out of the picture is scored on the part of it still in view. A thing that is not found and should still be in view counts as lost, at the edge as well as in the middle.
+How the script knows where a thing should be: it follows the middle of the first frame as well, and where that goes is the camera move (when the middle is not found well, the boxed things that were found stand in for it). A thing that the move has not carried out and that is not found counts as lost, at the edge as well as in the middle: that catches a building the model replaced with sky after the camera had stopped. A thing that is found, but not in its place, is judged by what the camera did. Under a still camera nothing can have moved it, so it counts as lost: a building drawn again half a width nearer the edge. Under a moving camera a near thing rightly runs ahead of far ones, and one picture does not tell depth. Once the script has seen how far a thing leads the move, a jump that neither explains asks for a look, and never fails the clip. For the same reason a thing that is not found the first time it is looked for under a moving camera is reported as "left the frame before it could be checked", a LOOK, when a near thing's pace (six times the move) would have carried it out. A thing that is sliding out of the picture is scored on the part of it still in view.
 
 A thing with a thin shape (a pylon, a mast, a crane) cannot be followed: its box holds more background than thing. Box the solid things around it.
 
@@ -79,14 +79,18 @@ How far to trust the verdicts, from synthetic clips with six things boxed in eac
 
 | What happened to a boxed thing | What the check said |
 |---|---|
-| Replaced after 2 seconds by sky, by paint or by another building (162 clips) | "changed or lost" in all 162 |
-| A third of its box replaced (27 clips) | "changed or lost" in 6, "look at it" in 21 |
-| A fifth of its box replaced (27 clips) | "look at it" in 15, "holds" in 12 |
-| A seventh of its box replaced (27 clips) | "look at it" in 4, "holds" in 23 |
-| Nothing, while another thing in the clip was replaced (729 things) | "holds" for 698, "look at it" for 30, "changed or lost" for one: a thing sliding out at the edge, next to the replaced one |
-| Nothing, in a clean clip (54 things in 9 clips) | "holds" for 53, "look at it" for one that slid out at the edge under a fast zoom. No clean clip failed |
+| Replaced after 2 seconds by sky, by paint or by another building (162 clips; 162 more with that thing followed alone) | "changed or lost" in every one |
+| Drawn again half a box nearer the edge, under a still camera | "changed or lost" |
+| Replaced after a fast push-in had stopped (32 clips), or with two neighbours as an invented skyline (12 clips) | "changed or lost" in all 32; all 12 clips failed |
+| A third of its box replaced (27 clips) | "changed or lost" in 6, "look at it" in 20, "holds" in 1 |
+| A fifth of its box replaced (27 clips) | "look at it" in 11, "holds" in 16 |
+| A seventh of its box replaced (27 clips) | "look at it" in 2, "holds" in 25 |
+| Its detail blurred away (12 clips) | "changed or lost" in 8, "look at it" in 3, "holds" in 1 |
+| Nothing, while another thing in the clip was replaced (729 things) | "holds" for 712, "look at it" for 17, lost for none |
+| Nothing, in a clean clip (54 things in 9 clips, and 54 followed alone) | "holds" for all 108 |
+| Nothing, in a clip with depth: near buildings pass five times as fast as far ones | "holds", or "out of the picture" once they had passed |
 
-So a change that covers less than about a third of a box can pass: box the thing itself, tightly, and go through the sheets. Followed alone, the thing at the edge was called lost as it left the picture, because one thing does not tell the check how the camera moved. Box three or more, and look at the sheet before paying again on account of a thing at the edge.
+So a change that covers less than about a third of a box can pass, and so can a soft copy: box the thing itself, tightly, and go through the sheets. And a jump under a moving camera is only ever a LOOK, so a building drawn again nearer the edge during a zoom is yours to catch on the sheet.
 
 This check follows shapes. It does not notice a small invented detail on a building that otherwise matches, and it says nothing about the things that move. Those are the model's own in every live shot.
 

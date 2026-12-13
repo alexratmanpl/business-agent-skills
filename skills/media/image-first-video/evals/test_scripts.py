@@ -32,6 +32,7 @@ except ImportError:
 
 W, H, FPS = 640, 360, 24
 MID, EDGE = (0.42, 0.22, 0.58, 0.60), (0.01, 0.2, 0.17, 0.6)
+EDGE_R, NEAR_L, NEAR_R = (0.83, 0.2, 0.99, 0.6), (0.08, 0.2, 0.26, 0.6), (0.74, 0.2, 0.94, 0.6)
 HOLDS = ["--hold", "left=0.02,0.2,0.2,0.6", "--hold", "mid=0.42,0.22,0.58,0.60", "--hold", "right=0.74,0.2,0.94,0.6"]
 
 
@@ -69,9 +70,12 @@ def encode(frames, path, size=(W, H)):
 
 
 def make_clip(path, seconds=4, zoom=0.03, slide=0.0, alive=False, streak=None, repaint=None, to_sky=None, hide=None,
-              seed=7, portrait=False):
+              seed=7, portrait=False, stop=None, shifted=None, other=None):
     """Write a clip and return its first frame.
-    zoom: growth of the picture per second. slide: sideways travel, in shares of the frame width per second.
+    zoom: growth of the picture per second; stop: the second at which the zoom ends and the camera stands still.
+    shifted=(t, box): from that time the buildings half a box nearer the middle stand in that box, as if the
+    building had been drawn again nearer the edge. other=(t, boxes): from that time each box shows another city.
+    slide: sideways travel, in shares of the frame width per second.
     alive: a tram a seventh of the frame wide crosses the lower middle and the river changes every frame.
     streak=(t0, t1): a broad bright band sweeps across the lens between those times.
     repaint=(t, box): from that time the building in that box is painted over. to_sky=(t, box): from that time
@@ -102,9 +106,17 @@ def make_clip(path, seconds=4, zoom=0.03, slide=0.0, alive=False, streak=None, r
             l, top, r, b = to_sky[1]
             for y in range(int(bh * top), int(bh * b)):
                 d.line([(int(bw * l), y), (int(bw * r), y)], fill=(int(120 + 80 * y / bh), int(150 + 50 * y / bh), int(200 - 60 * y / bh)))
+        if shifted is not None and t >= shifted[0]:
+            l, top, r, b = shifted[1]
+            half = (r - l) / 2 * (-1 if l > 0.5 else 1)
+            img.paste(base.crop((int(bw * (l + half)), int(bh * top), int(bw * (r + half)), int(bh * b))), (int(bw * l), int(bh * top)))
+        if other is not None and t >= other[0]:
+            for l, top, r, b in other[1]:
+                region = (int(bw * l), int(bh * top), int(bw * r), int(bh * b))
+                img.paste(city(seed=1234).crop(region), region[:2])
         if hide and hide[0] <= t < hide[1]:
             d.rectangle([int(bw * 0.40), int(bh * 0.18), int(bw * 0.60), int(bh * 0.62)], fill=(128, 128, 128))
-        s = 1 / (1 + zoom * t)
+        s = 1 / (1 + zoom * (t if stop is None else min(t, stop)))
         cw, ch, x0 = bw * s, bh * s, bw * slide * t
         f = img.crop((x0 + (bw - cw) / 2, (bh - ch) / 2, x0 + (bw + cw) / 2, (bh + ch) / 2)).resize((W, H), Image.BILINEAR)
         if streak and streak[0] <= t < streak[1]:
@@ -114,6 +126,21 @@ def make_clip(path, seconds=4, zoom=0.03, slide=0.0, alive=False, streak=None, r
             f = Image.fromarray((fa * (1 - 0.75 * band) + 235 * 0.75 * band).clip(0, 255).astype(np.uint8))
         out.append(f.transpose(Image.ROTATE_90) if portrait else f)
     encode(out, path, size=(H, W) if portrait else (W, H))
+    return out[0]
+
+
+def make_layers(path, seconds=3, far=0.06, near=0.30):
+    """A clip with depth: a far skyline in the upper part and a near one below it, both sliding left as the
+    camera travels right, the near one five times as fast. Speeds are shares of the width per second."""
+    back, front = city(7, w=2560), city(99, w=3840)
+    out = []
+    for i in range(int(seconds * FPS)):
+        t = i / FPS
+        f = Image.new("RGB", (1280, 720))
+        f.paste(back.crop((int(1280 * far * t), 0, int(1280 * far * t) + 1280, 418)), (0, 0))
+        f.paste(front.crop((int(1280 * near * t), 144, int(1280 * near * t) + 1280, 446)), (0, 418))
+        out.append(f.resize((W, H), Image.BILINEAR))
+    encode(out, path)
     return out[0]
 
 
@@ -166,6 +193,10 @@ class ClipCheck(unittest.TestCase):
         make_clip(cls.p("edge_zoom.mp4"), zoom=0.08, to_sky=(2.0, EDGE))
         make_clip(cls.p("edge_leaves.mp4"), zoom=0.3)
         make_clip(cls.p("edge_slides_out.mp4"), zoom=0.08, seed=41, repaint=(2.0, MID))
+        make_clip(cls.p("drawn_again.mp4"), zoom=0, seed=42, shifted=(2.0, EDGE_R))
+        make_layers(cls.p("depth.mp4"))
+        make_clip(cls.p("stops_then_sky.mp4"), zoom=0.25, stop=1.0, to_sky=(2.0, NEAR_R))
+        make_clip(cls.p("stops_then_other.mp4"), zoom=0.25, stop=1.0, other=(2.0, (NEAR_L, NEAR_R, EDGE_R)))
         make_clip(cls.p("fast_slide.mp4"), zoom=0, slide=0.35, streak=(1.5, 2.0))
         shutil.copy(cls.p("alive.mp4"), cls.p("-dash.mp4"))
 
@@ -244,6 +275,40 @@ class ClipCheck(unittest.TestCase):
         self.assertEqual(edge["verdict"], "holds", out)
         self.assertGreaterEqual(min(s["score"] for s in seen), 0.9, out)
 
+    def box(self, name, box):
+        return ["--hold", f"{name}=" + ",".join(str(v) for v in box)]
+
+    def test_a_building_drawn_again_nearer_the_edge_fails_under_a_still_camera(self):
+        # it is found well, with most of it past the edge: only the camera move can say that it did not leave
+        code, out, result = self.check("drawn_again.mp4", "--shot", "still", *self.box("near", NEAR_L), *self.box("mid", MID),
+                                       *self.box("edge", EDGE_R))
+        verdicts = {th["name"]: th["verdict"] for th in result["hold"]}
+        self.assertEqual((code, verdicts), (1, {"near": "holds", "mid": "holds", "edge": "changed or lost"}), out)
+        self.assertTrue(any(s.get("moved") for s in result["hold"][2]["samples"]), out)
+
+    def test_near_things_that_pass_faster_than_far_ones_are_not_called_lost(self):
+        # nothing here was changed: near buildings cross a third of the picture a second, far ones a sixteenth
+        code, out, result = self.check("depth.mp4", "--shot", "still", *self.box("far_left", (0.1, 0.2, 0.3, 0.55)),
+                                       *self.box("far_right", (0.6, 0.2, 0.8, 0.55)), *self.box("near_mid", (0.55, 0.64, 0.75, 0.98)),
+                                       *self.box("near_right", (0.8, 0.64, 0.98, 0.98)), *self.box("near_left", (0.05, 0.64, 0.25, 0.98)))
+        verdicts = {th["name"]: th["verdict"] for th in result["hold"]}
+        self.assertEqual(code, 0, out)
+        self.assertEqual((verdicts["far_left"], verdicts["far_right"]), ("holds", "holds"), out)
+        self.assertNotIn("changed or lost", verdicts.values(), out)
+        self.assertEqual(verdicts["near_mid"], "holds", out)
+
+    def test_a_building_replaced_after_the_camera_stopped_fails(self):
+        # the push-in of the first second would have carried it out, had it gone on
+        code, out, result = self.check("stops_then_sky.mp4", "--shot", "still", *self.box("near", NEAR_R))
+        self.assertEqual((code, result["hold"][0]["verdict"]), (1, "changed or lost"), out)
+
+    def test_an_invented_skyline_after_the_camera_stopped_fails(self):
+        code, out, result = self.check("stops_then_other.mp4", "--shot", "still", *self.box("left", NEAR_L), *self.box("right", NEAR_R),
+                                       *self.box("edge", EDGE_R))
+        verdicts = {th["name"]: th["verdict"] for th in result["hold"]}
+        self.assertEqual(code, 1, out)
+        self.assertEqual((verdicts["left"], verdicts["right"]), ("changed or lost", "changed or lost"), out)
+
     def test_a_camera_too_fast_to_compare_is_not_reported_as_clean(self):
         code, out, result = self.check("fast_slide.mp4", "--shot", "still", "--look", self.p("fast_look"))
         self.assertEqual(code, 0, out)
@@ -314,10 +379,14 @@ class ClipCheck(unittest.TestCase):
         self.assertTrue(any("--look" in text for text in self.levels(result, "LOOK")), out)
 
     def test_without_pins_or_a_shot_nothing_is_judged(self):
-        code, out, result = self.check("alive.mp4", "--shot", "film", "--samples", "4", "--sheet", self.p("film.jpg"))
+        code, out, result = self.check("alive.mp4", "--shot", "film", "--samples", "4", "--sheet", self.p("film.jpg"),
+                                       "--look", self.p("film_look"))
         self.assertEqual(code, 0, out)
         self.assertIn("nothing was judged", out)
         self.assertTrue(os.path.getsize(self.p("film.jpg")) > 10000)
+        self.assertTrue(os.path.exists(self.p("film_look_0-1.5s.jpg")), out)
+        self.assertNotIn("movement_profile", result)       # the cuts of a film would read as crossings and as life
+        self.assertEqual(result["verdict"]["lines"], [], out)
 
     def test_a_fixed_thing_found_much_smaller_is_not_trusted(self):
         sys.path.insert(0, SCRIPTS)
@@ -333,7 +402,7 @@ class ClipCheck(unittest.TestCase):
     def test_help_says_what_fails_and_bad_boxes_are_refused(self):
         code, out = run("check_clip.py", "--help")
         self.assertEqual(code, 0)
-        self.assertIn("FAIL  a fixed thing given with --hold changed or was lost", out)
+        self.assertIn("FAIL  a fixed thing given with --hold changed, was lost, or moved while the camera stood still", out)
         code, out = run("check_clip.py", self.p("alive.mp4"), "--shot", "live", "--hold", "tower=0.5,0.5,0.2")
         self.assertEqual(code, 2, out)
         code, out = run("check_clip.py", self.p("alive.mp4"))
@@ -365,6 +434,12 @@ class MotionProfile(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out.count("alive, camera moving"), 3, out)
         self.assertTrue(os.path.getsize(self.p("map.jpg")) > 10000)
+
+    def test_the_measuring_scripts_say_when_they_did_not_run(self):
+        for script in ("motion_profile.py", "beat_grid.py"):
+            code, out = run(script, self.p("no_such_file.mp4"))
+            self.assertEqual(code, 2, out)
+            self.assertIn("did not run", out)
 
     def test_a_portrait_clip_is_measured_over_its_whole_height(self):
         code, out = run("motion_profile.py", self.p("tall.mp4"))

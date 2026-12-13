@@ -1,6 +1,6 @@
 # Planning the film
 
-Read this before the beat sheet and again before the plan is shown. Source codes like [S29] point to `facts.md`.
+Read this before the beat sheet and again before the plan is shown. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made. Source codes like [S29] point to `facts.md`.
 
 Contents: [What carries a film of a place](#what-carries-a-film-of-a-place) · [The beat sheet](#the-beat-sheet) · [A first frame that can come alive](#a-first-frame-that-can-come-alive) · [How far one photo carries a camera move](#how-far-one-photo-carries-a-camera-move) · [The plan to show](#the-plan-to-show)
 
@@ -53,7 +53,7 @@ When a shot is pinned at both ends, its two frames must read as one shot: same s
 
 A model can only keep what the frame shows. When the camera travels beyond the part of the photo that holds detail, the model invents the rest.
 
-- From one aerial photo of a bridge with a skyline far behind it, an 8-second flight toward the city stayed the photo's for about 3 seconds. Then the far bank filled the frame, and the model built a wall of glass towers that is not there. A 4-second flight that ended over the bridge kept the real skyline to its last frame. [S31]
+- From one aerial photo of a bridge with a skyline far behind it, an 8-second flight toward the city stayed the photo's for about 3 seconds. Then the far bank filled the frame, and the model built a wall of glass towers that is not there. A 4-second flight that ended over the bridge kept the real skyline to its last frame; that clip failed all the same, on streaks across the lens (`examples.md`, example 7). [S31]
 - So plan the end of a flight inside what the photo shows large and sharp. As a first estimate, a thing that is under a twentieth of the frame wide at the start cannot become the subject by the end.
 - To travel further, cut to a second shot that starts on a real photo of the destination, or pin a real photo of the destination as the last frame (recipe 5; untested for a long flight).
 
@@ -63,7 +63,8 @@ Generation costs money and minutes; a plan costs little. Show:
 
 - the storyboard: the exact frames, each with its kind and its check result;
 - per shot, what will be alive, the camera path, and the fixed things you will follow;
-- the model and settings per shot, with the price and the cheaper or better alternative;
+- the model and settings per shot, with the price, and one alternative: the next model down or up at the same size. Name the unit of every price ("credits");
 - which clips are silent drafts first, and what a draft costs against a finished clip;
+- how every clip will be checked before it is used: its start against the first frame, the fixed things followed through it, the share of the picture that moves on its own, and a look through the clip for anything that crosses or appears in it and is not in the first frame, which fails the shot;
 - the photo sources and credits;
-- the total estimate, and what in the plan has never been tested.
+- the total estimate, with frames, clips, music and sandbox time each on a line, and what in the plan has never been tested, on which model.

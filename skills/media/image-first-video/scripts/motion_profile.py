@@ -29,11 +29,14 @@ at which the camera moves too fast to line the pictures up; the line says how ma
 
 --map writes four moments of the clip with the blocks that move on their own tinted red.
 Needs ffmpeg and ffprobe on PATH and numpy; --map also needs pillow. It measures and does not judge: the
-exit status is 0 whenever the clip could be read. check_clip.py is the check that passes or fails a clip.
+exit status is 0 whenever the clip could be read, and 2 when it could not. check_clip.py is the check that
+passes or fails a clip.
 """
 import argparse
 import os
 import subprocess
+import sys
+
 import numpy as np
 
 W, H, FPS, STEP = 320, 176, 24, 6   # working size (set per clip by set_shape), frames a second, frames between a pair
@@ -354,5 +357,15 @@ def main():
         draw_map(rgb, gray, a.map)
 
 
+def cli():
+    """Nothing is judged here, so there is no status 1: 0 when the clip was measured, 2 when it could not be."""
+    try:
+        main()
+        return 0
+    except Exception as err:                # noqa: BLE001  whatever stopped it, nothing was measured
+        print(f"motion_profile did not run: {type(err).__name__}: {err}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    main()
+    sys.exit(cli())

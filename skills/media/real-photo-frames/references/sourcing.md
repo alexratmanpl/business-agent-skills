@@ -37,7 +37,7 @@ What a real search looked like: a web search for photos of Zakopane returned Pex
 
 A caption is a claim. Verify it against the reference set.
 
-- Look at the candidate yourself, next to a reference photo. A fetch tool that returns text has not shown you the picture. Use whatever your session offers for looking at an image: a browser, an image viewer, or the generation workspace, where attaching a file and rendering a preview is free (see the provider notes).
+- Look at the candidate yourself, next to a reference photo. A fetch tool that returns text has not shown you the picture. Use whatever your session offers for looking at an image: a browser, an image viewer, or the generation workspace, where attaching a file and rendering a preview is free (see the provider notes). If none of them is at hand, write "place not verified" and say nothing about what the picture shows: not its light, not its people, not its foreground. A page's words about a picture are a caption too.
 - Find at least three identity anchors in it: the outline of the ridge, the tower, the shape of the shore. Write down which ones you found.
 - Check the direction of view and the season against what the frame order asks for.
 - A photo that matches in mood but not in anchors is a lookalike. Reject it for tier A and B, however good it looks.

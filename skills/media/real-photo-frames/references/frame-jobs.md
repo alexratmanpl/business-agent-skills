@@ -1,6 +1,6 @@
 # Making a frame from a photo
 
-Read this when deciding how each frame is made, and before writing a prompt for an image model. Source codes like [S22] point to `facts.md`.
+Read this when deciding how each frame is made, and before writing a prompt for an image model. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made. Source codes like [S22] point to `facts.md`.
 
 Contents: [Which job](#which-job) · [Crop](#crop) · [The four image-model jobs](#the-four-image-model-jobs) · [Prompts](#prompts) · [Frames for a video shot](#frames-for-a-video-shot) · [What goes wrong](#what-goes-wrong)
 
@@ -29,7 +29,7 @@ A crop is free, exact and tier A. Use it whenever it gives the picture.
 
 ## The four image-model jobs
 
-Each was run once on 12 December 2026 with Nano Banana 3 on real photos, and measured against the photo. [S22]
+Each was run once on 12 December 2026 with Nano Banana 3 on real photos, and measured against the photo; the relight was run a second time, on another place, by a lower-tier model following this skill. [S22] [S26]
 
 | Job | What the test showed |
 |---|---|

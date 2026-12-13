@@ -4,7 +4,7 @@ Fifteen shots that fit the frames-first method. Each one says what the viewer se
 
 **Life** is the share of the picture that moved on its own when we ran `scripts/motion_profile.py` on a clip of that recipe: 0% is a still picture with a camera move, 12% and more read as alive. A film of a place is carried by the live shots; the still moves are punctuation (`plan.md` says why).
 
-Status: **proven** = worked in our own runs, **partly proven** = ran once with mixed results, **frames proven** = the frames were made and passed their check but no clip has been generated from them yet, **untested** = follows from the model guides and other makers' workflows but we have not run it yet. `facts.md` has the details.
+Status: **proven** = worked in our own runs, **partly proven** = ran once with mixed results, **frames proven** = the frames were made and passed their check but no clip has been generated from them yet, **untested** = follows from the model guides and other makers' workflows but we have not run it yet. `facts.md` has the details. A status holds for the model named with it: on another model the first clip is a test. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made.
 
 Contents: live shots: [8 Subject glide](#8-subject-glide) · [9 Walk-through](#9-walk-through) · [15 Glide over a living scene](#15-glide-over-a-living-scene) · [5 Two viewpoints and the rise-over reveal](#5-two-viewpoint-move) · still moves: [1 Pull-back reveal](#1-pull-back-reveal) · [2 Push-in](#2-push-in-to-a-detail) · [3 Slide](#3-slide-across-a-panorama) · [4 Tilt-up](#4-tilt-up-reveal) · [6 Time shift](#6-time-shift-on-a-locked-camera) · [7 Map to place](#7-map-to-place) · transitions and edit shots: [10 Whip-pan](#10-whip-pan-between-two-places) · [11 Speed ramp](#11-long-move-speed-ramped) · [12 Detail insert](#12-detail-insert) · [13 Closing hold](#13-closing-hold) · [14 Edit-made move](#14-edit-made-move)
 
@@ -13,7 +13,7 @@ Contents: live shots: [8 Subject glide](#8-subject-glide) · [9 Walk-through](#9
 These carry a film of a place. Something moves in each: things in the scene, or, in recipe 5, a foreground that slides against the background between two views. The first frame is pinned and the model invents the motion, so the first frame has to contain something that can move, near and large, and the clip has to pass the fixed-things check (`verification.md`). Only recipe 5 also pins a last frame, and that frame shows another view. How long a live shot stays usable varies: a street walk held for 5 s, a glide over a square for 4 s, a cable car for 1 s. Check each one.
 
 ### 8. Subject glide
-**Status:** partly proven · **Tier:** A at the first frame, then the model's motion · **Difficulty:** 3 · **Life:** 17% over 5 s in our run, 29% in the first second
+**Status:** partly proven (Seedance 2.5, 480p) · **Tier:** A at the first frame, then the model's motion · **Difficulty:** 3 · **Life:** 17% over 5 s in our run, 29% in the first second
 **Sees:** a cable car, tram, boat or cyclist travels through the frame.
 **Frames:** first frame only. A last frame from the same photo would hold the subject in place. The subject should be a tenth of the frame wide or more (our cable car filled a third) and have room ahead of it.
 **Prompt:**
@@ -22,7 +22,7 @@ These carry a film of a place. Something moves in each: things in the scene, or,
 **Watch out:** in our run the picture matched the photo for about one second; after that the model swung the view and the car slid out of frame, despite "no pan, no tilt" in the prompt. Life fell to 1% once the car was gone. Two fixes to try, both untested as clips: widen the frame first with the extend job so the subject has room to travel (the widened frame itself passed its check), and make a tier B last frame with the subject further along its path so both ends are pinned.
 
 ### 9. Walk-through
-**Status:** proven once · **Tier:** A at the first frame, then the model's motion · **Difficulty:** 3 · **Life:** 21% over 5 s, steady between 16% and 24%
+**Status:** proven once (Seedance 2.5, 480p) · **Tier:** A at the first frame, then the model's motion · **Difficulty:** 3 · **Life:** 21% over 5 s, steady between 16% and 24%
 **Sees:** the camera strolls forward along a street behind people.
 **Frames:** first frame only, with people seen from behind in the near and middle distance, and stalls, trees or house fronts close enough to pass by.
 **Prompt:**
@@ -31,7 +31,7 @@ These carry a film of a place. Something moves in each: things in the scene, or,
 **Watch out:** this animates real passers-by. Prefer frames with few people, none recognisable, no children as the subject. Our clip was shot in hard midday light and looked plain next to a golden-hour clip; order the frame relit if the light is flat.
 
 ### 15. Glide over a living scene
-**Status:** partly proven: alive from a real photo, not yet clean · **Tier:** A or B at the first frame, then the model's motion · **Difficulty:** 3 · **Life:** 23% in the invented clip our viewer liked; 0% from a real photo taken from high above a square; 26% and 32% from a real photo of a bridge with the river and a skyline behind it
+**Status:** partly proven (Veo 3.1 Lite, 720p): alive from a real photo, not yet clean · **Tier:** A or B at the first frame, then the model's motion · **Difficulty:** 3 · **Life:** 23% in the invented clip our viewer liked; 0% from a real photo taken from high above a square; 26% and 32% from a real photo of a bridge with the river and a skyline behind it
 **Sees:** the camera glides slowly forward and slightly down over something close (a bridge, a quay, a roof edge, a street) toward a landmark, while the scene lives: a tram crosses, boats move, people walk.
 **Frames:** first frame only. It needs three planes: something near that the camera can pass over, a middle ground in which things move and are large enough to see, and the landmark far off. Low warm light does half the work.
 **Prompt:**
@@ -58,7 +58,7 @@ This prompt, on Veo 3.1 Lite, gave trees that sank out of the frame while the ri
 Both ends are pinned to views of the same instant, so every frame can be traced to the photo and nothing inside the picture moves. Every one we measured scored 0% life. Use one between live shots, for a reveal or a breath; two in a row read as a slideshow.
 
 ### 1. Pull-back reveal
-**Status:** proven · **Tier:** A · **Difficulty:** 1 · **Life:** 0%
+**Status:** proven (Seedance 2.5, 480p) · **Tier:** A · **Difficulty:** 1 · **Life:** 0%
 **Sees:** a tight view of the hero subject widens until the whole scene is revealed.
 **Frames:** two nested crops of one photo. The first frame sits inside the last frame.
 **Prompt:**

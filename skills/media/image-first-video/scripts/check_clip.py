@@ -16,7 +16,8 @@ should move on its own. For both, the movement is measured and the clip is searc
 the picture. "film": a finished edit; frames to look at, and nothing about movement is judged.
 
 --hold names one fixed thing (a building, a peak, a bridge) by its box on the first frame, as
-left,top,right,bottom shares 0..1; give it once per thing. Each one is looked for again every second.
+left,top,right,bottom shares 0..1; give it once per thing. Each one is looked for again every second, and
+so is the middle of the picture, which tells how the camera moved and so where each thing should be.
 
 --region is the part of the source photo that the widest frame of the shot covers. With --source, every
 sampled frame is matched to the best-fitting crop of that region: a high match means real photo content.
@@ -27,10 +28,11 @@ with the covered blocks outlined in red.
 
 What fails a clip (exit status 1), and what only asks for a look (a LOOK line, exit status 0):
   FAIL  the first or last frame does not match the image it was pinned to
-  FAIL  a fixed thing given with --hold changed or was lost
+  FAIL  a fixed thing given with --hold changed, was lost, or moved while the camera stood still
   FAIL  --shot live, and nothing in the picture moves on its own
   LOOK  a pin or a fixed thing scores between its two limits; a fixed thing was not found for a moment
-        and came back, or was found at under half its size
+        and came back, was found at under half its size, or jumped further than the camera move
+        explains
   LOOK  --shot live with only a little life, with no --first, no --hold or no --look, or with no fixed
         thing followed to the end
   LOOK  --shot still, and a good part of the picture moves on its own
@@ -172,7 +174,7 @@ def check_hold(a, frames, later_idx, first, fps, result, lines, rows):
     for th in result["hold"]:
         seen = [s for s in th["samples"] if "score" in s]
         line = ", ".join(f"{s['time_s']:g} s {s['score']:.2f}" + (f" ({s['in_view'] * 100:.0f}% in view)" if s["in_view"] < 0.95 else "")
-                         for s in seen)
+                         + (" (not in its place)" if s.get("moved") or s.get("away") else "") for s in seen)
         if len(seen) < len(th["samples"]):
             line += (", then " if seen else "") + "out of the picture: the camera moved past it"
         if seen:
@@ -194,7 +196,7 @@ def check_hold(a, frames, later_idx, first, fps, result, lines, rows):
         lines.append(("LOOK", "no fixed thing was followed to the end of the clip: the place is unchecked after they left the picture"))
     tiles = [("first frame, fixed things boxed", boxed(first, [(nm, bx, True) for nm, bx in a.hold]), True)]
     for k, (time, frame) in enumerate(later):
-        found = [(th["name"], th["samples"][k]["box"], th["samples"][k]["score"] >= HOLD_OK)
+        found = [(th["name"], th["samples"][k]["box"], th["samples"][k]["score"] >= HOLD_OK and not th["samples"][k].get("moved"))
                  for th in result["hold"] if "box" in th["samples"][k]]
         tiles.append((f"clip at {time:.2f} s, where they were found", boxed(frame, found), False))
     rows.extend([tiles[k:k + 2] for k in range(0, len(tiles), 2)])
@@ -238,8 +240,7 @@ def report_movement(a, measured, result, lines):
         lines.append(("ok", "nothing was found crossing the picture; thin things are not seen by this check"))
     if whole is None:
         print("movement: could not be measured (too little texture, or the clip is too short)")
-        if a.shot:
-            lines.append(("LOOK", "the movement could not be measured"))
+        lines.append(("LOOK", "the movement could not be measured"))
         return
     travel, zoom, own, _ = whole
     words = mp.reads_as(travel, zoom, own)
@@ -312,9 +313,9 @@ def main():
     n, fps = info["frames"], info["fps"]
     idx = sorted({int(round(i * (n - 1) / max(1, a.samples - 1))) for i in range(a.samples)})
     hold_idx = every(n, fps, a.every) if a.hold else []
-    measured = measure_movement(a.clip) if a.shot != "film" or a.look else None
+    measured = measure_movement(a.clip) if a.shot != "film" else None       # the cuts of a film would read as crossings
     look_idx = every(n, fps, 0.5, first=0) if a.look else []
-    if a.look:      # a crossing can be over in under half a second: add its strongest moment, and every moment not measured
+    if a.look and measured:   # a crossing can be over in under half a second: add its strongest moment, and every moment not measured
         for time in crossing_peaks(measured[2]) + unmeasured_moments(measured[2])[:24]:
             number = min(n - 1, int(round(time * fps)))
             if all(abs(number - other) > 0.13 * fps for other in look_idx):
@@ -366,7 +367,7 @@ def main():
     if a.look:
         work = (mp.W, mp.H, mp.BLOCK)
         flagged = {round(time * fps): (share, block_boxes(mask, size[0], size[1], work))
-                   for time, share, mask in measured[2] if share is not None and share >= mp.CROSS_LOOK}
+                   for time, share, mask in (measured[2] if measured else []) if share is not None and share >= mp.CROSS_LOOK}
         for path in look_sheets(frames, look_idx, fps, flagged, a.look):
             print("look sheet:", path)
     result["verdict"] = print_verdict(lines)

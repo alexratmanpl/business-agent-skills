@@ -25,7 +25,7 @@ SCRIPTS = os.path.join(SKILL, "scripts")
 
 try:
     import numpy as np
-    from PIL import Image, ImageDraw, ImageEnhance
+    from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
     READY = True
 except ImportError:
     READY = False
@@ -92,6 +92,12 @@ class CheckFrame(unittest.TestCase):
         wide = Image.new("RGB", (int(w * 4 / 3), h), (90, 120, 150))      # the photo in the middle of a wider canvas
         wide.paste(real, (int(w / 6), 0))
         wide.save(cls.p("wide.jpg"), quality=95)
+        for q in (80, 90):                                                # the same two pictures as a tool's previews
+            real.resize((1000, 563), Image.LANCZOS).save(cls.p(f"real_preview_q{q}.jpg"), quality=q)
+            wide.resize((1000, 422), Image.LANCZOS).save(cls.p(f"wide_preview_q{q}.jpg"), quality=q)
+        redrawn = wide.copy()                                             # an extend in which the model painted the photo again
+        redrawn.paste(real.filter(ImageFilter.GaussianBlur(3)), (int(w / 6), 0))
+        redrawn.save(cls.p("wide_redrawn.jpg"), quality=95)
 
     @classmethod
     def tearDownClass(cls):
@@ -169,6 +175,19 @@ class CheckFrame(unittest.TestCase):
         self.assertAlmostEqual(res["new_picture_share"], 0.25, delta=0.02)
         with Image.open(self.p("restored.png")) as restored, Image.open(self.p("wide.jpg")) as wide:
             self.assertEqual(restored.size, wide.size)
+
+    def test_an_honest_extend_checked_on_previews_is_not_failed_for_their_compression(self):
+        # the photo area of a preview is smaller than the preview of the photo; enlarging it used to read as redrawing
+        for q, allowed in ((90, ("pass",)), (80, ("pass", "look at it"))):
+            code, out, res = self.check("contains", self.p(f"real_preview_q{q}.jpg"), self.p(f"wide_preview_q{q}.jpg"),
+                                        "--expect", "0.125,0,0.875,1")
+            self.assertEqual(code, 0, out)
+            self.assertIn(res["verdict"], allowed, out)
+
+    def test_an_extend_that_painted_the_photo_again_fails_at_full_size(self):
+        code, out, res = self.check("contains", self.p("real.png"), self.p("wide_redrawn.jpg"), "--expect", "0.125,0,0.875,1")
+        self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+        self.assertGreater(res["kept"]["redrawn_tiles_share"], 0.15, out)
 
     def test_landmarks_are_found_in_a_relit_frame_and_not_in_another_place(self):
         boxes = ["--region", "tower=0.40,0.20,0.60,0.62", "--region", "left=0.02,0.2,0.22,0.62"]

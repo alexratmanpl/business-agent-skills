@@ -1,6 +1,6 @@
 # Provider notes: ElevenLabs connector
 
-Exact steps for making and checking frames through the ElevenLabs connector (tools named `creative_*` and `account_get_usage`). Written from our own sessions on 12 December 2026 [S22] [S23]. Tool names and parameters change: if a call is refused, read the tool's current description and the model schema instead of guessing.
+Exact steps for making and checking frames through the ElevenLabs connector (tools named `creative_*` and `account_get_usage`). Written from our own sessions on 12 December 2026 [S22] [S23]. Tool names and parameters change: if a call is refused, read the tool's current description and the model schema instead of guessing. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made.
 
 Contents: [Ground rules](#ground-rules) · [1 A flow](#1-a-flow-to-work-on) · [2 Photo in](#2-get-a-photo-in) · [3 Crop](#3-crop-a-real-frame-free) · [4 Look](#4-look-at-a-result) · [5 Generate](#5-generate-a-frame-with-an-image-model) · [6 Quick check](#6-quick-check-here-free) · [7 Full-size check](#7-full-size-check-in-the-sandbox) · [8 Extend](#8-extend-canvas-and-restore) · [9 Money](#9-money)
 
@@ -100,7 +100,7 @@ Open the real frame and the generated frame with `creative_get_generations`, not
 python3 scripts/check_frame.py same <real preview file> <generated preview file> --sheet /tmp/s1_last_check.jpg
 ```
 
-Then open the sheet and look at it. Previews are about 1,000 pixels wide and compressed; `verification.md` shows that they gave the same verdicts as the full-size files. Write "checked on previews" in the frame record.
+Then open the sheet and look at it. Previews are about 1,000 pixels wide and compressed; `verification.md` shows that they gave the same verdicts as the full-size files. For an extend, a look that the previews ask for on account of redrawn tiles is settled by the full-size check of section 7. Write "checked on previews" in the frame record.
 
 ## 7. Full-size check in the sandbox
 

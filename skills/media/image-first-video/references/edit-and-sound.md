@@ -1,6 +1,6 @@
 # Edit and sound
 
-The generator gives you material; the edit puts it in order and binds it with sound. It cannot rescue shots in which nothing moves: that is decided at the frame and the clip. Our own test showed it: a correct cut on a music grid, made mostly of still moves, was judged no better than the uncut clips [S30]. Makers who do this for a living all finish in a real editor [S6]; here the editor is ffmpeg, driven by `scripts/assemble.py`.
+The generator gives you material; the edit puts it in order and binds it with sound. It cannot rescue shots in which nothing moves: that is decided at the frame and the clip. Our own test showed it: a correct cut on a music grid, made mostly of still moves, was judged no better than the uncut clips [S30]. Makers who do this for a living all finish in a real editor [S6]; here the editor is ffmpeg, driven by `scripts/assemble.py`. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made.
 
 ## Working defaults
 

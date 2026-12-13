@@ -1,6 +1,6 @@
 # Choosing the image model
 
-Read this before the first paid frame. Checked 12 December 2026; model line-ups and prices change within months, so look up what the session offers today instead of trusting this table. Source codes like [S24] point to `facts.md`.
+Read this before the first paid frame. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made. Checked 12 December 2026; model line-ups and prices change within months, so look up what the session offers today instead of trusting this table. Source codes like [S24] point to `facts.md`.
 
 ## The rules
 
@@ -16,7 +16,7 @@ Read this before the first paid frame. Checked 12 December 2026; model line-ups 
 
 | | Model | Why | Price per frame | Tested by us? |
 |---|---|---|---|---|
-| Suggested | Nano Banana 3, 2K | Kept real photos intact in all four jobs | about 230 to 460 credits charged | Yes, one take per job |
+| Suggested | Nano Banana 3, 2K | Kept real photos intact in all four jobs | about 230 to 460 credits charged | Yes: one take per job, and a second relight on another place |
 | Alternative | [a cheaper or stronger model from the list] | [what it promises] | [live estimate] | No: first frame is a test |
 
 ## What is known

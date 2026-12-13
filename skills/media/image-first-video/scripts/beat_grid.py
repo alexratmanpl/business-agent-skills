@@ -11,12 +11,14 @@ that grid. If the beats do not fit a steady grid the script says so: check those
 estimator always returns an even grid, whatever the music does, so with --json it reports "steady" as
 null: check its grid by ear unless the track has a clear, steady beat.
 
+Exit status 0 when the track was read, 2 when it could not be or an argument is wrong.
 Needs ffmpeg on PATH and numpy.
 """
 import argparse
 import json
 import os
 import subprocess
+import sys
 
 import numpy as np
 
@@ -132,5 +134,14 @@ def main():
         print("shot lengths (s):", " ".join(f"{d:.2f}" for d in np.diff(cuts)))
 
 
+def cli():
+    try:
+        main()
+        return 0
+    except Exception as err:                # noqa: BLE001  whatever stopped it, no grid was found
+        print(f"beat_grid did not run: {type(err).__name__}: {err}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    main()
+    sys.exit(cli())

@@ -1,6 +1,6 @@
 # Prompt patterns by model
 
-Checked 13 December 2026. Models change fast: if a model version here is not the one you are using, read its current guide before trusting the details. Source codes like [S1] point to `facts.md`.
+Checked 13 December 2026. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made. Models change fast: if a model version here is not the one you are using, read its current guide before trusting the details. Source codes like [S1] point to `facts.md`.
 
 Contents: [Wording rules](#wording-rules) · [What all models share](#what-all-models-share) · [Seedance 2.5](#seedance-25) · [Veo 3.1 family](#veo-31-family) · [Gemini Omni Flash 1.2](#gemini-omni-flash-12) · [Frames and model choice](#frames-and-model-choice)
 
@@ -70,7 +70,7 @@ A skeleton for a shot pinned at both ends:
 
 **Seen in our runs (Veo 3.1 Lite, 720p, 4 s, sound switched off, ElevenLabs connector):** 1280×720, 24 fps, 96 frames, no sound track. A time shift and a rise-over reveal both started and ended on their pinned frames. Neither spread its change evenly: the light changed late, the camera move finished early. Plan to trim. [S27]
 
-**Live shots from one frame (Veo 3.1 Lite, 720p, an aerial photo of a bridge and a skyline):** every clip started on the photo (0.83 to 0.85). An 8-second flight toward the city was the liveliest clip we have made from a real photo, with 26% of the picture moving on its own, and it kept the photo for about 3 seconds before it invented the far bank. A 4-second dive that ended over the bridge kept the real skyline to its last frame with 32% moving. A 4-second draft with over-careful wording was clean and still. `examples.md` has the prompts and the numbers. [S31]
+**Live shots from one frame (Veo 3.1 Lite, 720p, an aerial photo of a bridge and a skyline):** every clip started on the photo (0.83 to 0.85). An 8-second flight toward the city was the liveliest clip we have made from a real photo, with 26% of the picture moving on its own, and it kept the photo for about 3 seconds before it invented the far bank. A 4-second dive that ended over the bridge kept the real skyline to its last frame with 32% moving, and failed on blurred streaks across the lens. A 4-second draft with over-careful wording was clean and still. None of the three passed every check. `examples.md` has the prompts and the numbers. [S31]
 
 ## Gemini Omni Flash 1.2
 

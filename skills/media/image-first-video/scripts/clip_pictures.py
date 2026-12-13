@@ -18,6 +18,10 @@ from PIL import Image, ImageDraw, ImageFont
 HOLD_OK, HOLD_DOUBT = 0.75, 0.60   # how well a fixed thing of the first frame is found again later in the clip
 SHRUNK = 0.5                        # a fixed thing found at under this share of its size needs a look
 WORK = 640                          # working width for that search
+MIDDLE = (0.3, 0.3, 0.7, 0.7)       # this part of the first frame is followed as well: where it goes is the camera move
+PLACE = 0.04                        # found this far from where the camera move puts it, in shares of the long side, is in place
+STILL = 0.005                       # the camera carried a thing less than this since it was last seen: it stood still
+AHEAD = 6.0                         # a near thing may pass this many times faster than the middle of the picture
 
 
 def luma(img):
@@ -152,7 +156,7 @@ def find_thing(tpl, planes, around, size, whole=False):
         rx, ry = tpl.width * size * 0.7 + reach, tpl.height * size * 0.7 + reach
         x0, y0 = int(max(0, around[0] + px - rx)), int(max(0, around[1] + py - ry))
         x1, y1 = int(min(gray.shape[1], around[0] + px + rx)), int(min(gray.shape[0], around[1] + py + ry))
-    scales = size * np.geomspace(0.72, 1.4, 14)
+    scales = size * np.append(np.geomspace(0.72, 1.4, 14), 1.0)       # the expected size itself: a still camera keeps it exactly
     frame = (px - x0, py - y0, px + w - x0, py + h - y0)
     got = []
     for use_edges, plane in ((False, gray), (True, edge)):
@@ -179,11 +183,16 @@ def hold_verdict(samples):
     seen = [s for s in samples if "score" in s]
     if not seen:
         return "left the frame before it could be checked", ""
-    lost = [s for s in seen if s["score"] < HOLD_DOUBT]
-    if lost and seen[-1]["score"] >= HOLD_OK:
-        return "look at it", f"not found at {lost[0]['time_s']:g} s, found again by {seen[-1]['time_s']:g} s: hidden for a moment, or changed"
+    lost = [s for s in seen if s["score"] < HOLD_DOUBT or s.get("moved")]
+    why = ", found away from its place" if lost and lost[0].get("moved") else ""
+    if lost and seen[-1]["score"] >= HOLD_OK and not seen[-1].get("moved"):
+        return "look at it", (f"not found at {lost[0]['time_s']:g} s{why}, found again by {seen[-1]['time_s']:g} s: "
+                              "hidden for a moment, or changed")
     if lost:
-        return "changed or lost", f"from {lost[0]['time_s']:g} s"
+        return "changed or lost", f"from {lost[0]['time_s']:g} s{why}"
+    away = [s for s in seen if s.get("away")]
+    if away:
+        return "look at it", f"at {away[0]['time_s']:g} s it is not where the camera move puts it: check that it is the same thing"
     smallest = min(s["size"] for s in seen)
     if smallest < SHRUNK:
         return "look at it", f"found at x{smallest:.2f} of its size: check that it is still the same thing"
@@ -197,78 +206,151 @@ def in_view(x, y, bw, bh, w, h):
     return seen_w * seen_h / (bw * bh)
 
 
-def expected_view(thing, time, found_now, w, h):
-    """Share of a thing that should still be in the picture at `time`, for a thing that was not found there.
-    found_now holds (home centre, centre now, size now) of the things that were found at this moment: if there
-    are any, the zoom and slide that carried them say where this one went. Otherwise its own path so far says."""
+def carried(point, move, w, h):
+    """Where a camera move (size, dx, dy) since the first frame has carried a point of that frame."""
+    size, dx, dy = move
+    return w / 2 + size * (point[0] - w / 2) + dx, h / 2 + size * (point[1] - h / 2) + dy
+
+
+def camera_move(seen, w, h, last):
+    """The zoom and slide that carried what was found at this moment to where it is now. seen holds
+    (home centre, centre now, size now) for each; with nothing found the last known move stands."""
+    if not seen:
+        return last
+    size = float(np.median([z for _, _, z in seen]))
+    dx = float(np.median([now[0] - (w / 2 + size * (home[0] - w / 2)) for home, now, _ in seen]))
+    dy = float(np.median([now[1] - (h / 2 + size * (home[1] - h / 2)) for home, now, _ in seen]))
+    return size, dx, dy
+
+
+def expected(thing, move, w, h):
+    """Where a thing should be now and how much of it should be in view; how far the camera has carried it
+    since it was last seen in place; and how much its lead over the camera move should have grown since then
+    (both in shares of the long side). A near thing passes faster than the camera move says: the lead it had
+    when last seen grows with the distance the camera has carried it."""
+    home, (x1, y1), z1, m1 = thing["home"], thing["around"], thing["size"], thing["move"]
+    p1, p = carried(home, m1, w, h), carried(home, move, w, h)
+    was, now = np.hypot(p1[0] - home[0], p1[1] - home[1]), np.hypot(p[0] - home[0], p[1] - home[1])
+    grow = min(4.0, now / was) if was > 2 else 1.0
+    x, y, z = p[0] + (x1 - p1[0]) * grow, p[1] + (y1 - p1[1]) * grow, z1 * move[0] / m1[0]
     tw, th = thing["tpl"].size
-    if found_now:
-        s = float(np.median([size for _, _, size in found_now]))
-        dx = float(np.median([now[0] - (w / 2 + s * (home[0] - w / 2)) for home, now, _ in found_now]))
-        dy = float(np.median([now[1] - (h / 2 + s * (home[1] - h / 2)) for home, now, _ in found_now]))
-        home = thing["home"]
-        return in_view(w / 2 + s * (home[0] - w / 2) + dx, h / 2 + s * (home[1] - h / 2) + dy, tw * s, th * s, w, h)
-    t1, x, y, s = thing["track"][-1]
-    if len(thing["track"]) > 1:
-        t0, x0, y0, s0 = thing["track"][-2]
-        k = (time - t1) / max(t1 - t0, 1e-6)
-        x, y, s = x + (x - x0) * k, y + (y - y0) * k, s * (s / s0) ** k
-    return in_view(x, y, tw * s, th * s, w, h)
+    long_side = max(w, h)
+    step = np.hypot(p[0] - p1[0], p[1] - p1[1]) / long_side + 0.25 * abs(move[0] / m1[0] - 1)
+    lead = np.hypot(x1 - p1[0], y1 - p1[1]) * abs(grow - 1) / long_side
+    return (x, y), in_view(x, y, tw * z, th * z, w, h), float(step), float(lead)
 
 
 def hold(first, later, things):
     """Follow each boxed thing of the first frame through the later frames. first: PIL image; later: list of
     (time in s, PIL frame); things: list of (name, (left, top, right, bottom)).
 
-    A thing that is not found near where it was last seen is searched for in the whole frame once. After
-    that it is only looked for near its last place: once lost, a thing cannot earn a better verdict than
-    "look at it", and a whole-frame search at every later sample made clips with several lost things take
-    minutes.
+    Each thing is looked for where the camera move puts it, then where its own pace since the last two
+    sightings would have taken it, and the first time it is not found, once in the whole frame. A whole-frame
+    search at every later sample made clips with several lost things take minutes, and once lost a thing
+    cannot earn a better verdict than "look at it".
 
-    A thing counts as out of the picture only when that is believable: it was found, well, with most of it
-    past the edge, or it was not found and the camera move leads it out (expected_view). A poor match that
-    happens to lie past the edge is a lost thing, not one the camera moved past: a building at the edge
-    that the model replaced with sky would otherwise pass."""
+    The middle of the first frame is followed too, and where it goes is taken as the camera move; when it is
+    not found well, the boxed things that were found well stand in for it, and with none of them the last
+    known move. A thing that is not found counts as out of the picture only when that move has carried it
+    there; otherwise it is lost. A building that the model replaced with sky after the camera had stopped
+    would else pass as one the camera moved past.
+
+    One case stays open. A thing that is not found the first time it is looked for under a moving camera may
+    be a near one that passed faster than the middle of the picture: if a pace of AHEAD times the camera move
+    would have carried it out, it counts as out of the picture and not as lost, and the caller reports it as
+    not checked.
+
+    A thing that is found, but not in its place, is judged by what the camera did since it was last seen in
+    place. If the camera stood still, nothing can have moved it: it is treated as lost (a building drawn
+    again nearer the edge). If the camera moved, a near thing may rightly have run ahead of the move, and how
+    far is only known once it has been seen under a moving camera. From then on a jump that neither the move
+    nor its lead explains asks for a look, and is never a fail: depth cannot be told from one picture."""
     w = min(WORK, first.width)
     h = round(w * first.height / first.width)
     px, py = round(0.3 * w), round(0.3 * h)
     base = first.resize((w, h), Image.LANCZOS)
+    still = (1.0, 0.0, 0.0)
     state = []
     for name, (l, t, r, b) in things:
         home = ((l + r) / 2 * w, (t + b) / 2 * h)
         state.append({"name": name, "box": [l, t, r, b], "tpl": base.crop((round(l * w), round(t * h), round(r * w), round(b * h))),
-                      "home": home, "around": home, "size": 1.0, "track": [(0.0, home[0], home[1], 1.0)],
-                      "gone": False, "searched_everywhere": False, "samples": []})
+                      "home": home, "around": home, "size": 1.0, "move": still, "when": 0.0, "before": None,
+                      "lead_known": False, "gone": False, "searched_everywhere": False, "samples": []})
+    ml, mt, mr, mb = MIDDLE
+    middle = {"tpl": base.crop((round(ml * w), round(mt * h), round(mr * w), round(mb * h))), "home": (w / 2, h / 2),
+              "around": (w / 2, h / 2), "size": 1.0}
+    move = still
+
+    def centre(got):
+        x0, y0, x1, y1 = got["box"]
+        return (x0 + x1) / 2 * w, (y0 + y1) / 2 * h
+
     for time, frame in later:
         g = luma(frame.resize((w, h), Image.LANCZOS))
         planes = (np.pad(g, ((py, py), (px, px)), constant_values=g.mean()), np.pad(edges(g), ((py, py), (px, px))), px, py)
-        found_now, not_found = [], []
+        mid = find_thing(middle["tpl"], planes, middle["around"], middle["size"])
+        witness = []
+        if mid["score"] >= HOLD_OK and mid["in_view"] >= 0.6:
+            middle["around"], middle["size"] = centre(mid), mid["size"]
+            witness = [(middle["home"], middle["around"], mid["size"])]
+        guess = camera_move(witness, w, h, move)              # where to look: each thing where this move puts it
+        finds = []
         for thing in state:
             if thing["gone"]:
-                thing["samples"].append({"time_s": time, "left_frame": True})
+                finds.append(None)
                 continue
-            got = find_thing(thing["tpl"], planes, thing["around"], thing["size"])
+            place, _, _, _ = expected(thing, guess, w, h)
+            size = thing["size"] * guess[0] / thing["move"][0]
+            got = find_thing(thing["tpl"], planes, place, size)
+            if got["score"] < HOLD_DOUBT and thing["before"]:          # not there: look where its own pace would have taken it
+                (t0, (x0, y0)), t1, (x1, y1) = thing["before"], thing["when"], thing["around"]
+                k = (time - t1) / max(t1 - t0, 1e-6)
+                paced = find_thing(thing["tpl"], planes, (x1 + (x1 - x0) * k, y1 + (y1 - y0) * k), thing["size"])
+                got = paced if paced["score"] > got["score"] else got
             if got["score"] < HOLD_DOUBT and not thing["searched_everywhere"]:
                 thing["searched_everywhere"] = True
-                wide = find_thing(thing["tpl"], planes, thing["around"], thing["size"], whole=True)
+                wide = find_thing(thing["tpl"], planes, place, size, whole=True)
                 got = wide if wide["score"] > got["score"] else got
-            if got["score"] < HOLD_DOUBT:
-                not_found.append((thing, got))
-            elif got["in_view"] < 0.6:                        # found, and most of it is past the edge: the camera moved past it
+            finds.append(got)
+        well = [(thing, centre(got), got["size"]) for thing, got in zip(state, finds)
+                if got and got["score"] >= HOLD_OK and got["in_view"] >= 0.6]
+        for thing, got in zip(state, finds):
+            if got is None:
+                thing["samples"].append({"time_s": time, "left_frame": True})
+                continue
+            others = witness or [(t["home"], c, z) for t, c, z in well if t is not thing]
+            here = camera_move(others, w, h, move)
+            (ex, ey), view, step, lead = expected(thing, here, w, h)
+            cx, cy = centre(got)
+            off = float(np.hypot(cx - ex, cy - ey) / max(w, h))
+            found = got["score"] >= HOLD_DOUBT
+            well_in_view = got["score"] >= HOLD_OK and got["in_view"] >= 0.6
+            if view < 0.6 and not well_in_view:                # the camera move has carried most of it past the edge
                 thing["gone"] = True
                 thing["samples"].append({"time_s": time, "left_frame": True})
+            elif not found:                                    # it should be in view and is not there
+                hx, hy = thing["home"]
+                tw, th = thing["tpl"].size
+                far = in_view(hx + AHEAD * (ex - hx), hy + AHEAD * (ey - hy), tw * here[0], th * here[0], w, h)
+                if others and step >= STILL and not thing["lead_known"] and far < 0.6:
+                    thing["gone"] = True                       # never seen under this moving camera, and a near thing
+                    thing["samples"].append({"time_s": time, "left_frame": True})   # would have left by now: not checked
+                else:
+                    thing["samples"].append(dict(time_s=time, **got))
+            elif others and step < STILL and off > PLACE:      # the camera stood still, and it is not where it stood
+                thing["samples"].append(dict(time_s=time, moved=True, **got))
             else:
-                x0, y0, x1, y1 = got["box"]
-                thing["around"], thing["size"] = ((x0 + x1) / 2 * w, (y0 + y1) / 2 * h), got["size"]
-                thing["track"].append((time, thing["around"][0], thing["around"][1], thing["size"]))
-                found_now.append((thing["home"], thing["around"], thing["size"]))
-                thing["samples"].append(dict(time_s=time, **got))
-        for thing, got in not_found:
-            if expected_view(thing, time, found_now, w, h) < 0.6:
-                thing["gone"] = True
-                thing["samples"].append({"time_s": time, "left_frame": True})
-            else:
-                thing["samples"].append(dict(time_s=time, **got))
+                # a jump can only be told from a lead once the lead was measured against the same witness
+                jumped = bool(witness) and thing["lead_known"] and off > PLACE + 0.5 * (step + lead)
+                if got["in_view"] < 0.6:                       # found, with most of it past the edge
+                    thing["gone"] = True
+                    thing["samples"].append(dict(time_s=time, away=True, **got) if jumped else {"time_s": time, "left_frame": True})
+                    continue
+                thing["before"], thing["when"] = (thing["when"], thing["around"]), time
+                thing["around"], thing["size"], thing["move"] = (cx, cy), got["size"], here
+                thing["lead_known"] = bool(witness) and (abs(here[0] - 1) > 0.01 or np.hypot(here[1], here[2]) > 2)
+                thing["samples"].append(dict(time_s=time, away=True, **got) if jumped else dict(time_s=time, **got))
+        move = camera_move(witness or [(t["home"], c, z) for t, c, z in well], w, h, move)
     out = []
     for thing in state:
         v, note = hold_verdict(thing["samples"])

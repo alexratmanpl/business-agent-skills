@@ -24,6 +24,11 @@ Each job ends in one verdict: pass, look at it, or fail.
               zoomed, shifted or stretched; a clean-up that also changed the light; an extend that moved
               the photo. Open the side-by-side sheet, where changed tiles are red, and decide by eye
   pass        (exit status 0) every score at or above its upper limit and no tile changed
+A thing a few pixels wide (a spire, a mast, a wire) changes too little of a tile to be seen, and so can a
+plain shape with no outlines of its own inside it: a pass does not replace a look at the sheet.
+Pictures are compared at 960 pixels across, or at the narrowest of them when that is less. Below 960, as
+with an extend checked on previews, compression can read as redrawing: redrawn tiles then ask for a look
+and do not fail the frame. The full-size files decide.
 Exit status 2 means the check did not run (a file that cannot be read, a wrong argument).
 Needs numpy and pillow. Thresholds are in references/verification.md with the runs behind them.
 """
@@ -54,6 +59,12 @@ def load(path):
 
 def fit(img, w, h=None):
     return img.resize((w, h or round(w * img.height / img.width)), Image.LANCZOS)
+
+
+def shared_width(*pictures):
+    """The width at which pictures are compared: the working width, or the narrowest of them when that is
+    less. A picture made larger is soft, and a soft copy next to a sharp one reads as redrawn."""
+    return min(WORK, *(p.width for p in pictures))
 
 
 def lum(img):
@@ -265,14 +276,16 @@ def worst(*verdicts):
     return max(verdicts, key=["pass", "look at it", "fail"].index)
 
 
-def tiles_verdict(nums, must_be_copy):
+def tiles_verdict(nums, must_be_copy, width=WORK):
     """A verdict from the tiles. The frame-wide scores are averages, and an average hides one tower that
     was removed or added: such a frame scored 0.94 on its outlines while 2.4% of its tiles had changed.
-    A real relit frame and a real cleaned-up frame had no changed tile at all, so one is enough for a look."""
+    A real relit frame and a real cleaned-up frame had no changed tile at all, so one is enough for a look.
+    width: how wide the pictures were when compared. Under the working width they were previews, in which a
+    sharp picture kept exactly can read as redrawn; redrawn tiles then ask for a look and fail nothing."""
     changed, redrawn = nums["changed_tiles_share"], nums["redrawn_tiles_share"]
     v = "fail" if changed > TILES_FAIL else "look at it" if changed > TILES_LOOK else "pass"
     if must_be_copy:
-        v = worst(v, "fail" if redrawn > REDRAWN_FAIL else "look at it" if redrawn > REDRAWN_LOOK else "pass")
+        v = worst(v, "fail" if redrawn > REDRAWN_FAIL and width >= WORK else "look at it" if redrawn > REDRAWN_LOOK else "pass")
     return v
 
 
@@ -357,7 +370,7 @@ def main():
         res["aspect_change"] = round(ma / ra - 1, 4)
         reg, apply = register(real, made)
         res["reframing"] = reg
-        r = fit(real, WORK)
+        r = fit(real, shared_width(real, made))
         g, covered = align(made, apply, r.size)
         nums, t_edge, grid = compare(r, g, a.edit[1] if a.edit else None, covered)
         res.update(nums)
@@ -367,7 +380,7 @@ def main():
         if a.edit:   # a local edit: everything outside the box must be the same picture, light included
             v = worst(verdict(res["kept_area_outline"], EDGE_OK, EDGE_DOUBT),
                       verdict(res["kept_area_ssim"], KEEP_OK, KEEP_DOUBT), "pass" if light_kept else "look at it",
-                      tiles_verdict(res, must_be_copy=True))
+                      tiles_verdict(res, must_be_copy=True, width=r.width))
         else:        # a whole-frame change such as a relight: only the outlines can be held to account
             v = worst(verdict(res["outline_match"], EDGE_OK, EDGE_DOUBT), tiles_verdict(res, must_be_copy=False))
         res["verdict"] = worst(v, "look at it") if res["reframed"] else v
@@ -381,6 +394,9 @@ def main():
         if a.edit:
             print(f"outside the edit box: SSIM {res['kept_area_ssim']:.3f}, outline {res['kept_area_outline']:.3f}, "
                   f"redrawn tiles {res['redrawn_tiles_share'] * 100:.1f}%, clearly changed tiles {res['changed_tiles_share'] * 100:.1f}%")
+            if r.width < WORK and res["redrawn_tiles_share"] > REDRAWN_LOOK:
+                print(f"note: compared at {r.width} pixels across, where compression can read as redrawing. "
+                      "Run the check on the full-size files before deciding")
         else:
             print(f"changed tiles: {res['changed_tiles_share'] * 100:.1f}% of the frame"
                   + (f", inside box {res['changed_box']}: outlines differ there, red on the sheet" if "changed_box" in res else ""))
@@ -398,12 +414,12 @@ def main():
             box = list(a.expect[1])     # the search rounds to 1/640 of the frame; where it agrees with the stated place, use that
         fw, fh = made.size
         win = made.crop((round(box[0] * fw), round(box[1] * fh), round(box[2] * fw), round(box[3] * fh)))
-        r = fit(real, WORK)
+        r = fit(real, shared_width(real, win))
         nums, t_edge, grid = compare(r, fit(win, r.width, r.height))
         res["kept"] = nums
         res["new_picture_share"] = round(1 - (box[2] - box[0]) * (box[3] - box[1]), 3)
         res["verdict"] = worst(verdict(nums["outline_match"], EDGE_OK, EDGE_DOUBT), verdict(nums["ssim"], KEEP_OK, KEEP_DOUBT),
-                               tiles_verdict(nums, must_be_copy=True))
+                               tiles_verdict(nums, must_be_copy=True, width=r.width))
         print(f"photo found inside the frame at {hit['box']} (correlation {hit['ncc']:.3f}); "
               f"{res['new_picture_share'] * 100:.0f}% of the frame is new picture")
         if a.expect:
@@ -414,6 +430,9 @@ def main():
         print(f"the photo area as the model returned it: outline match {nums['outline_match']:.3f}, SSIM {nums['ssim']:.3f}, "
               f"redrawn tiles {nums['redrawn_tiles_share'] * 100:.1f}%, "
               f"brightness {nums['brightness_shift']:+.1f}, warmth {nums['warmth_shift']:+.1f}")
+        if r.width < WORK and nums["redrawn_tiles_share"] > REDRAWN_LOOK:
+            print(f"note: compared at {r.width} pixels across, where compression can read as redrawing. "
+                  "Run the check on the full-size files before deciding")
         print("verdict:", res["verdict"])
         if a.composite and res["verdict"] == "fail":
             print("real photo not put back: the frame failed, so there is nothing to restore it into")
@@ -442,7 +461,7 @@ def main():
             r_show = outline(r_show, box, (255, 210, 0))
             g_show = outline(g_show, pic["found_box"], (255, 210, 0))
         res["verdict"] = verdict(low, ANCHOR_OK, ANCHOR_DOUBT)
-        r = fit(real, WORK)
+        r = fit(real, shared_width(real, made))
         nums, t_edge, grid = compare(r, fit(made, r.width, r.height))
         res["new_picture_share"], res["redrawn_share"] = nums["changed_tiles_share"], nums["redrawn_tiles_share"]
         print(f"tile by tile against the real frame: {nums['redrawn_tiles_share'] * 100:.0f}% of the frame was redrawn "

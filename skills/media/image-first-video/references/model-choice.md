@@ -1,6 +1,6 @@
 # Choosing the provider and the models
 
-Read this before the plan is shown. Checked 13 December 2026. Line-ups and prices change within months: look up what the session offers today and treat the tables here as a starting point. Source codes like [S25] point to `facts.md`.
+Read this before the plan is shown. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made. Checked 13 December 2026. Line-ups and prices change within months: look up what the session offers today and treat the tables here as a starting point. Source codes like [S25] point to `facts.md`.
 
 Contents: [The rules](#the-rules) · [Shot difficulty](#shot-difficulty) · [What to offer the user](#what-to-offer-the-user) · [Models and prices seen](#models-and-prices-seen) · [Music](#music) · [Other providers](#other-providers)
 
@@ -32,7 +32,7 @@ Which class of model a live shot needs is not settled. Our first live shots ran 
 
 ## What to offer the user
 
-Show the pick per difficulty with one alternative, so the user chooses between cheaper and better with the prices in front of them:
+Show the pick per difficulty with one alternative, the next model down or up at the size you will deliver, so the user chooses between cheaper and better with the prices in front of them:
 
 | Shots | Suggested | Price each | Alternative | Price each | Tested by us on this kind of shot? |
 |---|---|---|---|---|---|
@@ -41,9 +41,11 @@ Show the pick per difficulty with one alternative, so the user chooses between c
 
 Add one line with the total for each column. If the user is not there to choose, take the suggested column and say so.
 
+The total holds more than clips. Frames are priced by the frames skill (its `references/model-choice.md`): in our run a 2K frame made from one photo was estimated at 458 credits and charged 229 or 458, and four frames were estimated at 1,985 and charged 1,222. Music was estimated at 220 to 275 credits a track. Sandbox time is about 1 credit a second: allow 50 credits for each clip checked and 100 for the edit.
+
 ## Models and prices seen
 
-The ElevenLabs connector listed 61 video models on 12 December 2026; many are for lip-sync, avatars, upscaling or editing existing video. The ones below take a still frame and animate it. Inputs, sizes and lengths were read from each model's settings; the estimate is the connector's price for one and the same pinned shot at the smallest size and shortest length the model offers. Nothing in this table was generated unless the last column says so. [S25]
+The ElevenLabs connector listed 61 video models on 12 December 2026; many are for lip-sync, avatars, upscaling or editing existing video. The ones below take a still frame and animate it. Inputs, sizes and lengths were read from each model's settings; the estimate is the connector's price for one and the same pinned shot at the smallest size and shortest length the model offers. Nothing in this table was generated unless the last column says so. Only the Veo 3.1 Lite figure was read with sound switched off; the others stand for each model's default, and a size or a sound setting changes the price. Without a live estimate, quote a figure from here as a dated guide for that exact setting and no other. [S25]
 
 | Model | Pins | Sizes | Lengths | Estimate, smallest setting | Our own experience |
 |---|---|---|---|---|---|

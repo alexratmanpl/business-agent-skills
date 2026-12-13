@@ -1,6 +1,6 @@
 # Provider notes: ElevenLabs connector
 
-Exact steps for clips, music, checks and the edit through the ElevenLabs connector (tools named `creative_*` and `account_get_usage`). Written from our own sessions on 12 and 13 December 2026 [S12] [S25] [S31]. Tool names and parameters change: if a call is refused, read the tool's current description and the model's settings instead of guessing.
+Exact steps for clips, music, checks and the edit through the ElevenLabs connector (tools named `creative_*` and `account_get_usage`). Written from our own sessions on 12 and 13 December 2026 [S12] [S25] [S31]. Tool names and parameters change: if a call is refused, read the tool's current description and the model's settings instead of guessing. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made.
 
 Contents: [Ground rules](#ground-rules) · [1 One flow](#1-one-flow-for-the-film) · [2 Look up models](#2-look-up-models-and-prices) · [3 A clip](#3-generate-a-clip) · [4 Scripts in the sandbox](#4-put-the-scripts-into-the-sandbox) · [5 Check a clip](#5-check-a-clip) · [6 Look at a sheet](#6-look-at-a-sheet-or-a-frame) · [7 Music](#7-music) · [8 The edit](#8-the-edit) · [9 Tier A crops](#9-tier-a-crops-without-the-frames-skill) · [10 Money](#10-money)
 

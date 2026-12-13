@@ -1,6 +1,6 @@
 # Checking frames against their photos
 
-"Real" is a claim, so check it: first the photo, then every frame made from it. Report what you checked in plain words. Source codes like [S22] point to `facts.md`.
+"Real" is a claim, so check it: first the photo, then every frame made from it. Report what you checked in plain words. The runs called ours in this file are this skill's own tests: say so when you cite one, and never present one as something the user made. Source codes like [S22] point to `facts.md`.
 
 Contents: [1 Photos](#1-photos) · [2 Frames](#2-frames-made-by-an-image-model) · [3 Quick check or full-size check](#3-quick-check-or-full-size-check) · [4 Look at it yourself](#4-look-at-it-yourself) · [5 Pass, redo or fall back](#5-pass-redo-or-fall-back) · [6 What to say in the report](#6-what-to-say-in-the-report)
 
@@ -43,7 +43,7 @@ Boxes are left, top, right, bottom as shares of the picture, so `0.57,0.55,0.83,
 
 The script ends with exit status 1 when the verdict is `fail`, 0 for `pass` and `look at it`, and 2 when it did not run (a file that cannot be read): then nothing was judged. A `look at it` is settled on the side-by-side sheet (section 4).
 
-The frame-wide scores are averages, and an average hides a local change: a relit frame with one tower removed still scored 0.94 on its outlines. So the tiles decide as well. Any tile whose outlines changed makes the verdict `look at it`, with the place printed and red on the sheet, and more than 3% of them make it `fail`; where the frame had to stay a copy (outside an edit box, inside an extended frame), more than 3% of redrawn tiles is a `look at it` and more than 15% a `fail`. A changed tile can be a new shadow as well as a missing tower, which is why it asks for your eyes. For a relight SSIM is printed and not judged: it falls whenever the light changes.
+The frame-wide scores are averages, and an average hides a local change: a relit frame with one tower removed still scored 0.94 on its outlines. So the tiles decide as well. Any tile whose outlines changed makes the verdict `look at it`, with the place printed and red on the sheet, and more than 3% of them make it `fail`; where the frame had to stay a copy (outside an edit box, inside an extended frame), more than 3% of redrawn tiles is a `look at it` and more than 15% a `fail`. A changed tile can be a new shadow as well as a missing tower, which is why it asks for your eyes. A thing a few pixels wide, such as a spire or a mast, changes too little of a tile to be counted, and so does a plain shape with no outlines inside it: an added spire 8 pixels wide passed on a painted test scene. Section 4 is not optional. For a relight SSIM is printed and not judged: it falls whenever the light changes.
 
 What the thresholds rest on: four frames and their controls, measured at full size on 12 December 2026. [S22]
 
@@ -62,25 +62,27 @@ What the thresholds rest on: four frames and their controls, measured at full si
 | Landmarks in the relit frame | 0.95 to 0.97, searches agree | | pass |
 | A landmark looked for in unrelated frames | picture search up to 0.77, outline search 0.33 to 0.46, places disagree | | fail |
 
-Two cautions. These are one take per job on one model, so treat the thresholds as provisional and trust your eyes over a borderline number. And the last row is why a landmark verdict needs both searches: the picture search alone scored 0.77 on unrelated frames by settling on a small smooth patch.
+Two cautions. These are one take per job on one model, with one more relight on another place (outline match 0.99) [S26], so treat the thresholds as provisional and trust your eyes over a borderline number. And the last row is why a landmark verdict needs both searches: the picture search alone scored 0.77 on unrelated frames by settling on a small smooth patch.
 
 ## 3. Quick check or full-size check
 
-The script works on a copy 960 pixels wide, so it does not need the full-size files to give a verdict.
+The script compares pictures at 960 pixels across, or at the narrowest of them when that is less, so it does not need the full-size files to give a verdict.
 
 - **Quick check:** run it on the preview images your tools return (about 1,000 pixels wide, compressed). It costs nothing and runs wherever Python does.
 - **Full-size check:** run it on the original files, usually inside the provider's own workspace. Do this when a number lands near a threshold, when the frame will be shown large, and before restoring a real photo into an extended frame (`--composite`, which needs the full-size files).
 
-The same four frames measured both ways gave the same verdicts: [S23]
+The same four frames measured both ways gave the same verdicts, on 12 December and again with the final script on 13 December: [S23]
 
 | Frame | Full size | Preview |
 |---|---|---|
 | Relight | outline 0.932, SSIM 0.843 | outline 0.926, SSIM 0.814 |
 | Clean-up, outside the box | outline 1.000, SSIM 0.998, redrawn 0% | outline 0.991, SSIM 0.971, redrawn 0% |
-| Extend, the photo area | match 1.000, SSIM 0.997 | match 0.998, SSIM 0.953 |
+| Extend, the photo area | match 1.000, SSIM 0.997 | match 0.998, SSIM 0.954, redrawn 0% |
 | New view, one landmark | 0.996 and 0.983; 52% redrawn | 0.995 and 0.979; 54% redrawn |
 
 Compression lowers SSIM by about 0.03 to 0.05 on previews and leaves the outline match almost unchanged. Say in the frame record which kind of check each number came from.
+
+An extend is the weak case for previews. The photo area inside the preview of a wide frame is smaller than the preview of the photo (750 pixels against 1,000), and on a sharp picture that was compressed hard, tiles kept exactly can read as redrawn: 36% on a painted test scene saved at JPEG quality 80, none at quality 90, none on the real pair above. Below 960 pixels the script therefore lets redrawn tiles ask for a look and never fail the frame, and prints a note. Settle such a look with the full-size check, not with another paid take.
 
 ## 4. Look at it yourself
 

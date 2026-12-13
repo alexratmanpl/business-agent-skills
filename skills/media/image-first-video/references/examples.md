@@ -20,7 +20,7 @@ What the viewer said: real, but not dynamic or catchy enough. We read that as a 
 
 ## 2. Real run: four frames made from the same photos
 
-12 December 2026 · Nano Banana 3 · one take per job. A relit frame, a cleaned-up frame and a widened frame all kept the real photo (they passed the frame check on the first take); a new view kept the far landmarks and invented about a quarter of the frame. The full table, the frame record and the prompts are in the real-photo-frames skill (`references/examples.md`). Cost: 1,222 credits for four frames.
+12 December 2026 · Nano Banana 3 · one take per job. A relit frame, a cleaned-up frame and a widened frame all kept the real photo (they passed the frame check on the first take); a new view kept the far landmarks and invented about a quarter of the frame. The full table, the frame record and the prompts are in the real-photo-frames skill (`references/examples.md`). Cost: 1,222 credits for four frames, against an estimate of 1,985. Plan with the estimate.
 
 ## 3. Real run: two shots from the tested frames
 
@@ -150,7 +150,7 @@ Four shots, all live; the last is a reveal pinned at both ends, which then holds
 | 3 | 4 s | 12 Detail, live | A mountain stream over stones, close → none | The water | Slow forward drift, low over the stones | 3 | A then model | Water |
 | 4 | 6 s | 5 Rise-over reveal + 13 hold | The range behind trees → the view above the trees | The trees sinking away, near against far | Crane rise, then hold for the title | 3 | B | Music resolves |
 
-Frames needed: 5. Clips to generate: 4. Fixed things to follow: house fronts in shot 1, the station building and the ridge in shot 2 (a pylon is too thin to follow), the ridge and the peak in shot 4.
+Frames needed: 5. Clips to generate: 4. Fixed things to follow, three to six a shot: three house fronts and the church tower at the end of the street in shot 1; the station building, the ridge and the peak behind it in shot 2 (a pylon is too thin to follow); the ridge, the peak and the valley wall in shot 4.
 
 ## 9. Plan: city at golden hour, 16 s, 9:16
 
