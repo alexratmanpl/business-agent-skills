@@ -190,6 +190,10 @@ def hold_verdict(samples):
                               "hidden for a moment, or changed")
     if lost:
         return "changed or lost", f"from {lost[0]['time_s']:g} s{why}"
+    unchecked = [s for s in samples if s.get("unchecked")]
+    if unchecked:        # what was seen before says nothing about the moment it went missing
+        return "look at it", (f"not found at {unchecked[0]['time_s']:g} s, as the camera began to move: "
+                              "it passed out of the picture faster than the move, or it was replaced")
     away = [s for s in seen if s.get("away")]
     if away:
         return "look at it", f"at {away[0]['time_s']:g} s it is not where the camera move puts it: check that it is the same thing"
@@ -257,8 +261,8 @@ def hold(first, later, things):
 
     One case stays open. A thing that is not found the first time it is looked for under a moving camera may
     be a near one that passed faster than the middle of the picture: if a pace of AHEAD times the camera move
-    would have carried it out, it counts as out of the picture and not as lost, and the caller reports it as
-    not checked.
+    would have carried it out, it is not called lost. It was not checked either: whatever was seen of it
+    before, its verdict is a look.
 
     A thing that is found, but not in its place, is judged by what the camera did since it was last seen in
     place. If the camera stood still, nothing can have moved it: it is treated as lost (a building drawn
@@ -334,7 +338,7 @@ def hold(first, later, things):
                 far = in_view(hx + AHEAD * (ex - hx), hy + AHEAD * (ey - hy), tw * here[0], th * here[0], w, h)
                 if others and step >= STILL and not thing["lead_known"] and far < 0.6:
                     thing["gone"] = True                       # never seen under this moving camera, and a near thing
-                    thing["samples"].append({"time_s": time, "left_frame": True})   # would have left by now: not checked
+                    thing["samples"].append({"time_s": time, "left_frame": True, "unchecked": True})   # would have left by now
                 else:
                     thing["samples"].append(dict(time_s=time, **got))
             elif others and step < STILL and off > PLACE:      # the camera stood still, and it is not where it stood

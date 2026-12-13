@@ -42,6 +42,8 @@ What fails a clip (exit status 1), and what only asks for a look (a LOOK line, e
   LOOK  with --source, a sampled frame that is not a plain crop of the photo
 The script cannot see what a LOOK line is about: a pylon that the photo shows and a streak that the model
 invented look the same to it, and it misses thin things. Open the sheets and judge against the first frame.
+The search for a fixed thing knows a zoom and a slide. A camera that rolls or orbits by a few degrees turns
+the thing, its score slides down, and an untouched building can read as lost: look before you believe it.
 Exit status 2 means the check did not run (a file that cannot be read, a wrong argument): nothing was judged.
 
 Needs ffmpeg and ffprobe on PATH, plus numpy and pillow. motion_profile.py and clip_pictures.py must sit
@@ -175,7 +177,9 @@ def check_hold(a, frames, later_idx, first, fps, result, lines, rows):
         seen = [s for s in th["samples"] if "score" in s]
         line = ", ".join(f"{s['time_s']:g} s {s['score']:.2f}" + (f" ({s['in_view'] * 100:.0f}% in view)" if s["in_view"] < 0.95 else "")
                          + (" (not in its place)" if s.get("moved") or s.get("away") else "") for s in seen)
-        if len(seen) < len(th["samples"]):
+        if any(s.get("unchecked") for s in th["samples"]):
+            line += (", then " if seen else "") + "not found as the camera began to move: not checked"
+        elif len(seen) < len(th["samples"]):
             line += (", then " if seen else "") + "out of the picture: the camera moved past it"
         if seen:
             line += f"; size x{seen[-1]['size']:.2f} at the end"
