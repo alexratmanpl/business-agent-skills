@@ -1,7 +1,7 @@
 {
   "name": "business-agent-skills",
   "version": "1.1.0",
-  "description": "Seven agent skills for business, career and engineering work: work out which direction to take, research a company, judge whether you fit a role, prepare for the interview, get the money right, and plan how to learn what a goal demands, and run a software project through budget-capped agent sessions. Honest rather than encouraging.",
+  "description": "Nine agent skills for business, career, engineering and media work: work out which direction to take, research a company, judge whether you fit a role, prepare for the interview, get the money right, and plan how to learn what a goal demands, run a software project through budget-capped agent sessions, and turn real photos into frames and short films that are checked for staying real. Honest rather than encouraging.",
   "author": {
     "name": "alexratmanpl",
     "url": "https://github.com/alexratmanpl"
@@ -22,7 +22,11 @@
     "learning",
     "orchestration",
     "multi-agent",
-    "claude-code"
+    "claude-code",
+    "image-to-video",
+    "ai-video",
+    "real-photos",
+    "media"
   ],
   "skills": [
     "./skills/business/company-research",
@@ -30,6 +34,8 @@
     "./skills/careers/role-fit",
     "./skills/careers/pay-check",
     "./skills/careers/interview-prep",
-    "./skills/learning/learning-path"
+    "./skills/learning/learning-path",
+    "./skills/media/real-photo-frames",
+    "./skills/media/image-first-video"
   ]
 }

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: stock-search-three-checks
+expected_outcome: |
+  A shortlist of three or four candidate photos from Pexels or Pixabay, each with a link to its photo page, author and licence, checked for place (is it really Morskie Oko), for being a photograph and not an AI-generated upload, and for whether AI editing is allowed. One candidate is recommended with a reason. Nothing is generated.
