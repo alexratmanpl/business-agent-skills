@@ -10,7 +10,7 @@ Contents: live shots: [8 Subject glide](#8-subject-glide) · [9 Walk-through](#9
 
 ## Live shots
 
-These carry a film of a place. The first frame is pinned and the model invents the motion, so the first frame has to contain something that can move, near and large, and the clip has to pass the fixed-things check (`verification.md`). How long a live shot stays usable varies: a street walk held for 5 s, a glide over a square for 4 s, a cable car for 1 s. Check each one.
+These carry a film of a place. Something moves in each: things in the scene, or, in recipe 5, a foreground that slides against the background between two views. The first frame is pinned and the model invents the motion, so the first frame has to contain something that can move, near and large, and the clip has to pass the fixed-things check (`verification.md`). Only recipe 5 also pins a last frame, and that frame shows another view. How long a live shot stays usable varies: a street walk held for 5 s, a glide over a square for 4 s, a cable car for 1 s. Check each one.
 
 ### 8. Subject glide
 **Status:** partly proven · **Tier:** A at the first frame, then the model's motion · **Difficulty:** 3 · **Life:** 17% over 5 s in our run, 29% in the first second

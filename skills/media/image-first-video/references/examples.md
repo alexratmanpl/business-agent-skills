@@ -1,6 +1,6 @@
 # Examples to work from
 
-Use these as starting points, not templates to copy word for word. Examples 1 to 7 are real runs with measured results, including what one viewer said about them. Examples 8 and 9 are plans written for this skill and have not been generated yet. The last section lists other people's material worth studying.
+Use these as starting points, not templates to copy word for word. Examples 1 to 7 are real runs with measured results, including what one viewer said about them. They are this skill's own test runs: when you cite one to a user, say so, and never present it as something the user made. Examples 8 and 9 are plans written for this skill and have not been generated yet. The last section lists other people's material worth studying.
 
 Contents: [1 Real run: Zakopane clips](#1-real-run-zakopane-in-three-shots) · [2 Real run: frames from the same photos](#2-real-run-four-frames-made-from-the-same-photos) · [3 Real run: two shots from the tested frames](#3-real-run-two-shots-from-the-tested-frames) · [4 Real run: a film cut on the beat](#4-real-run-a-12-second-film-cut-on-the-beat) · [5 The clip the viewer liked](#5-the-clip-the-viewer-liked-measured) · [6 Real run: the same move from a real photo](#6-real-run-the-same-move-from-a-real-photo) · [7 Real run: a flight along a bridge](#7-real-run-a-flight-along-a-bridge-in-three-clips) · [8 Plan: mountain resort](#8-plan-mountain-resort-20-s-169) · [9 Plan: city at golden hour](#9-plan-city-at-golden-hour-16-s-916) · [10 Other people's material](#10-other-peoples-material)
 
@@ -141,7 +141,7 @@ What it taught:
 
 ## 8. Plan: mountain resort, 20 s, 16:9
 
-Four shots, three of them live. One music bed; the cuts fall where each movement ends.
+Four shots, all live; the last is a reveal pinned at both ends, which then holds for the title. One music bed; the cuts fall where each movement ends.
 
 | # | Length | Recipe | First frame → last frame | What is alive | Camera path | Difficulty | Tier | Sound |
 |---|---|---|---|---|---|---|---|---|
@@ -150,7 +150,7 @@ Four shots, three of them live. One music bed; the cuts fall where each movement
 | 3 | 4 s | 12 Detail, live | A mountain stream over stones, close → none | The water | Slow forward drift, low over the stones | 3 | A then model | Water |
 | 4 | 6 s | 5 Rise-over reveal + 13 hold | The range behind trees → the view above the trees | The trees sinking away, near against far | Crane rise, then hold for the title | 3 | B | Music resolves |
 
-Frames needed: 5. Clips to generate: 4. Fixed things to follow: house fronts in shot 1, the pylon and the ridge in shot 2, the ridge and the peak in shot 4.
+Frames needed: 5. Clips to generate: 4. Fixed things to follow: house fronts in shot 1, the station building and the ridge in shot 2 (a pylon is too thin to follow), the ridge and the peak in shot 4.
 
 ## 9. Plan: city at golden hour, 16 s, 9:16
 

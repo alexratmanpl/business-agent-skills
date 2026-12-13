@@ -16,12 +16,15 @@ Examples
 Boxes are left,top,right,bottom as shares 0..1 of the picture they belong to.
 
 Each job ends in one verdict: pass, look at it, or fail.
-  fail        (exit status 1) the outlines, the kept area or a landmark score under the lower limit:
-              the frame no longer shows the photo
-  look at it  (exit status 0) a score between the two limits, a frame that was zoomed, shifted or
-              stretched, a clean-up that also changed the light, or an extend that moved the photo.
-              Open the side-by-side sheet and decide by eye
-  pass        (exit status 0) every score at or above its upper limit
+  fail        (exit status 1) the outlines, the kept area or a landmark score under the lower limit, or
+              more than 3% of the tiles with outlines that no longer agree: the frame no longer shows
+              the photo
+  look at it  (exit status 0) a score between the two limits; any tile whose outlines changed, up to 3%
+              of them, which can be a new shadow or a tower that was added or removed; a frame that was
+              zoomed, shifted or stretched; a clean-up that also changed the light; an extend that moved
+              the photo. Open the side-by-side sheet, where changed tiles are red, and decide by eye
+  pass        (exit status 0) every score at or above its upper limit and no tile changed
+Exit status 2 means the check did not run (a file that cannot be read, a wrong argument).
 Needs numpy and pillow. Thresholds are in references/verification.md with the runs behind them.
 """
 import argparse
@@ -41,6 +44,8 @@ ANCHOR_OK, ANCHOR_DOUBT = 0.75, 0.55  # landmark correlation in a new view
 TILE_CHANGED = 0.50   # a tile below this outline agreement counts as changed
 LIGHT_KEPT = 6.0      # brightness or warmth shift (0..255 scale) still counted as "same light"
 TILE_COPY = 0.90      # a tile at or above this SSIM is a copy of the real one; below it the model redrew it
+TILES_LOOK, TILES_FAIL = 0.0, 0.03        # share of tiles whose outlines changed: above the first, look; above the second, fail
+REDRAWN_LOOK, REDRAWN_FAIL = 0.03, 0.15   # share of redrawn tiles in an area that had to stay a copy
 
 
 def load(path):
@@ -92,8 +97,10 @@ def _ncc_map(img, tpl):
     c2 = np.pad(img * img, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
     s1 = c1[h:, w:] - c1[:-h, w:] - c1[h:, :-w] + c1[:-h, :-w]
     s2 = c2[h:, w:] - c2[:-h, w:] - c2[h:, :-w] + c2[:-h, :-w]
-    var = np.maximum(s2 - s1 * s1 / (h * w), 1e-6)
-    return corr / (np.sqrt(var) * tn)
+    var = s2 - s1 * s1 / (h * w)
+    m = corr / (np.sqrt(np.maximum(var, 1e-6)) * tn)
+    m[var < 0.5 * h * w] = -1.0          # a flat patch (sky, still water) matches nothing
+    return m
 
 
 def register(real, gen, w=480, max_shift=0.06):
@@ -258,6 +265,17 @@ def worst(*verdicts):
     return max(verdicts, key=["pass", "look at it", "fail"].index)
 
 
+def tiles_verdict(nums, must_be_copy):
+    """A verdict from the tiles. The frame-wide scores are averages, and an average hides one tower that
+    was removed or added: such a frame scored 0.94 on its outlines while 2.4% of its tiles had changed.
+    A real relit frame and a real cleaned-up frame had no changed tile at all, so one is enough for a look."""
+    changed, redrawn = nums["changed_tiles_share"], nums["redrawn_tiles_share"]
+    v = "fail" if changed > TILES_FAIL else "look at it" if changed > TILES_LOOK else "pass"
+    if must_be_copy:
+        v = worst(v, "fail" if redrawn > REDRAWN_FAIL else "look at it" if redrawn > REDRAWN_LOOK else "pass")
+    return v
+
+
 def pct(v):
     return f"{v * 100 + 0.0:+.1f}%".replace("-0.0%", "+0.0%")
 
@@ -348,9 +366,10 @@ def main():
         light_kept = max(abs(res["brightness_shift"]), abs(res["warmth_shift"])) <= LIGHT_KEPT
         if a.edit:   # a local edit: everything outside the box must be the same picture, light included
             v = worst(verdict(res["kept_area_outline"], EDGE_OK, EDGE_DOUBT),
-                      verdict(res["kept_area_ssim"], KEEP_OK, KEEP_DOUBT), "pass" if light_kept else "look at it")
+                      verdict(res["kept_area_ssim"], KEEP_OK, KEEP_DOUBT), "pass" if light_kept else "look at it",
+                      tiles_verdict(res, must_be_copy=True))
         else:        # a whole-frame change such as a relight: only the outlines can be held to account
-            v = verdict(res["outline_match"], EDGE_OK, EDGE_DOUBT)
+            v = worst(verdict(res["outline_match"], EDGE_OK, EDGE_DOUBT), tiles_verdict(res, must_be_copy=False))
         res["verdict"] = worst(v, "look at it") if res["reframed"] else v
         print(f"same view: outline match {res['outline_match']:.3f}, SSIM {res['ssim']:.3f}; "
               f"zoom x{reg['zoom']:.3f}, moved {pct(reg['moved_x'])} / {pct(reg['moved_y'])} "
@@ -364,7 +383,7 @@ def main():
                   f"redrawn tiles {res['redrawn_tiles_share'] * 100:.1f}%, clearly changed tiles {res['changed_tiles_share'] * 100:.1f}%")
         else:
             print(f"changed tiles: {res['changed_tiles_share'] * 100:.1f}% of the frame"
-                  + (f", inside box {res['changed_box']}" if "changed_box" in res else ""))
+                  + (f", inside box {res['changed_box']}: outlines differ there, red on the sheet" if "changed_box" in res else ""))
         print("verdict:", res["verdict"])
         shown = outline(g, a.edit[1], (255, 210, 0)) if a.edit else g
         tiles = [("real", r, "real"), ("generated" + (" (re-aligned)" if res["reframed"] else ""), shown, "made"),
@@ -374,17 +393,20 @@ def main():
         hit = find_inside(real, made)
         res.update(hit)
         box = hit["box"]
+        err = max(abs(u - v) for u, v in zip(box, a.expect[1])) if a.expect else None
+        if err is not None and err <= DRIFT_OK:
+            box = list(a.expect[1])     # the search rounds to 1/640 of the frame; where it agrees with the stated place, use that
         fw, fh = made.size
         win = made.crop((round(box[0] * fw), round(box[1] * fh), round(box[2] * fw), round(box[3] * fh)))
         r = fit(real, WORK)
         nums, t_edge, grid = compare(r, fit(win, r.width, r.height))
         res["kept"] = nums
         res["new_picture_share"] = round(1 - (box[2] - box[0]) * (box[3] - box[1]), 3)
-        res["verdict"] = worst(verdict(nums["outline_match"], EDGE_OK, EDGE_DOUBT), verdict(nums["ssim"], KEEP_OK, KEEP_DOUBT))
-        print(f"photo found inside the frame at {box} (correlation {hit['ncc']:.3f}); "
+        res["verdict"] = worst(verdict(nums["outline_match"], EDGE_OK, EDGE_DOUBT), verdict(nums["ssim"], KEEP_OK, KEEP_DOUBT),
+                               tiles_verdict(nums, must_be_copy=True))
+        print(f"photo found inside the frame at {hit['box']} (correlation {hit['ncc']:.3f}); "
               f"{res['new_picture_share'] * 100:.0f}% of the frame is new picture")
         if a.expect:
-            err = max(abs(u - v) for u, v in zip(box, a.expect[1]))
             res["placement_error"] = round(err, 4)
             print(f"placement vs expected {list(a.expect[1])}: largest edge error {err * 100:.2f}% of the frame")
             if err > DRIFT_OK:
@@ -393,8 +415,10 @@ def main():
               f"redrawn tiles {nums['redrawn_tiles_share'] * 100:.1f}%, "
               f"brightness {nums['brightness_shift']:+.1f}, warmth {nums['warmth_shift']:+.1f}")
         print("verdict:", res["verdict"])
-        if a.composite:
-            composite(real, made, a.expect[1] if a.expect and res.get("placement_error", 1) <= DRIFT_OK else box).save(a.composite)
+        if a.composite and res["verdict"] == "fail":
+            print("real photo not put back: the frame failed, so there is nothing to restore it into")
+        elif a.composite:
+            composite(real, made, box).save(a.composite)
             print("real photo put back:", a.composite)
         tiles = [("real photo", real, "real"), ("generated wider frame, photo area boxed", outline(made, box, (255, 210, 0)), "made")]
 
@@ -437,5 +461,14 @@ def main():
     return 1 if res["verdict"] == "fail" else 0
 
 
+def cli():
+    """Exit status 1 is kept for a frame that failed. Anything that stops the check itself is status 2."""
+    try:
+        return main()
+    except Exception as err:                # noqa: BLE001  whatever stopped it, the frame was not judged
+        print(f"check_frame did not run: {type(err).__name__}: {err}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(cli())

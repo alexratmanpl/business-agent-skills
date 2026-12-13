@@ -21,7 +21,7 @@ Each skill is a `SKILL.md` with frontmatter plus the files it needs, following t
 | [`interview-prep`](skills/careers/interview-prep/) | Preparation at any stage, a one-to-two page brief to read beforehand, and a page for notes during the call. Calls `company-research`, `role-fit` and `pay-check` by name when they are installed, and works alone when they are not. | `scripts/plain_check.py`, `interview-record.html` |
 | [`learning-path`](skills/learning/learning-path/) | A learning path to a defined goal in any field, built from dated research that every milestone cites. Tests the goal first, sets the hours against the evidence, and returns no path rather than a guessed one. | `scripts/path_check.py` |
 | [`real-photo-frames`](skills/media/real-photo-frames/) | Still images of a real place that can be trusted: finds photos, checks each for place, authenticity and licence, improves them with an image model (crop, relight, clean-up, extend, new view) and measures every result against its photo. | `scripts/check_frame.py`, `references/` |
-| [`image-first-video`](skills/media/image-first-video/) | A short film of a real place from checked frames: plans the shots, animates them with an image-to-video model, fails a clip whose buildings changed, in which nothing moves or across which something foreign passes, and finishes in an edit with music. Orders its frames from `real-photo-frames` and works with plain crops when that is not installed. | `scripts/check_clip.py`, `scripts/motion_profile.py`, `scripts/assemble.py`, `scripts/beat_grid.py`, `references/` |
+| [`image-first-video`](skills/media/image-first-video/) | A short film of a real place from checked frames: plans the shots, animates them with an image-to-video model, fails a clip whose buildings changed, in which nothing moves or across which something foreign passes, and finishes in an edit with music. Orders its frames from `real-photo-frames` and works with plain crops when that is not installed. | `scripts/check_clip.py` (with `motion_profile.py` and `clip_pictures.py`), `scripts/assemble.py`, `scripts/beat_grid.py`, `references/` |
 | [`orchestrate`](skills/engineering/orchestrate/) | Runs a project unattended on a Claude subscription: a lead session spawns short cloud worker sessions (research, plan, build, review), merges their branches, answers their questions and respawns a successor when one runs out of budget. Fixed file formats for brief, board, log and handover. | `scripts/orch-ceiling.sh`, `references/`, `assets/` |
 
 Invoke one by name, or describe the task and let the agent choose.
@@ -90,7 +90,8 @@ does not start on the frame it was pinned to, when a building that was boxed on 
 or when a shot planned as alive has nothing moving in it; `--help` lists the rules. What it cannot
 decide it prints as a LOOK line and leaves to a person: it points at the moment something crosses the
 picture, and cannot tell a pylon from an invented streak. `skills/media/real-photo-frames/scripts/check_frame.py`
-does the same for a still made from a photo. Both are gates. Their cases build synthetic clips and
+does the same for a still made from a photo. Both are gates: exit status 0 passes, 1 fails, and 2
+means the check did not run, so nothing was judged. Their cases build synthetic clips and
 pictures and run with `python3 -I skills/media/image-first-video/evals/test_scripts.py` and
 `python3 -I skills/media/real-photo-frames/evals/test_check_frame.py`; they need numpy and pillow, and
 ffmpeg for the clips, and are skipped without them. The limits in both scripts were set on a handful

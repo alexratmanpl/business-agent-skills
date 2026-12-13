@@ -140,7 +140,7 @@ Build the padded canvas with a free image-transform node:
 
 Here `contain` is right: the whole photo sits in the middle and the rest is white. Feed that render to the image model with the extend prompt. A 4:3 photo on a 16:9 canvas occupies the box `0.125,0,0.875,1`; in general the photo's width share is (photo width ÷ photo height) ÷ (canvas width ÷ canvas height).
 
-To put the real photo back over its place, run the full-size check with `contains ... --expect 0.125,0,0.875,1 --composite "$OUT/s3_first_final.png"`. The new node is the frame to use.
+To put the real photo back over its place, run the full-size check with `contains ... --expect 0.125,0,0.875,1 --composite "$OUT/s3_first_final.png"`. The new node is the frame to use. A frame that fails the check gets no composite: there is then no new node, and the frame is rejected.
 
 ## 9. Money
 

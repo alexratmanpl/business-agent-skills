@@ -76,7 +76,7 @@ creative_get_flow_run_status(flow_id, session_ids=[...])     # wait the suggeste
 2. Compare the printed checksum with `scripts/MD5SUMS`. If it differs, the copy is damaged, which happens: in one run a single word went missing from a 10,000-character script. Send the file again, or find the damaged line and repair it; either way the checksum must match before the script is used. Never change a script in the sandbox to make it behave differently.
 3. Keep the `session_id` from the result and pass it on every later call; the session keeps `/workspace/tools` for hours. Without the `session_id` you get an empty workspace.
 
-Send one script per command: a command holds 30,000 characters and `check_clip.py` alone is about 27,000. The clip check needs three files in the same folder, `check_clip.py`, `motion_profile.py` and `picture_match.py`; the edit needs `beat_grid.py` and `assemble.py`.
+Send one script per command: a command holds 30,000 characters, and the largest script is about 22,000. The clip check needs three files in the same folder, `check_clip.py`, `motion_profile.py` and `clip_pictures.py`; the edit needs `beat_grid.py` and `assemble.py`.
 
 ## 5. Check a clip
 
@@ -91,8 +91,8 @@ creative_execute_sandbox(flow_id, session_id=..., wait_seconds=60,
 
 - Inputs can be named by `node_id` (a node on this flow with a finished result), `generation_id` or `content_asset_id`. A clip or frame that lives on another flow has to be named by its generation id; `creative_get_flow_node` on that flow lists it. A frame file may arrive as `.png` or `.jpg`; if the command cannot find it, list `/workspace/in`.
 - For a zoom, slide or tilt cut from one photo, add `--source /workspace/in/photo.jpg --region L,T,R,B` with the photo as a further input.
-- For a live shot, leave out `--last`, say `--shot live`, add `--hold name=L,T,R,B` once for each fixed thing to follow, and `--look "$OUT/shot1_look"` for the half-second sheets. Checking a 4-second clip with five or six fixed things took 40 to 50 seconds of sandbox time. For an 8-second clip, run the check once without `--look` and write the look sheets in a second command, so that neither comes near the limit.
-- The command prints the script's exit status, because the sandbox reports a failed command in its result instead of raising it: 0 is PASS or LOOK, 1 is FAIL.
+- For a live shot, leave out `--last`, say `--shot live`, add `--hold name=L,T,R,B` once for each fixed thing to follow, and `--look "$OUT/shot1_look"` for the half-second sheets. Most of the time goes into the fixed things. On a two-core machine the whole check took 14 seconds for a 4-second 720p clip with six things and 25 seconds for an 8-second one, against 4 and 8 seconds without any. The sandbox ran an earlier, slower version of the check at about half that speed; this version has not been timed there. For a clip longer than 10 seconds, run the check twice with half of the `--hold` boxes each, so that neither run comes near the limit.
+- The command prints the script's exit status, because the sandbox reports a failed command in its result instead of raising it: 0 is PASS or LOOK, 1 is FAIL, and 2 means the check did not run (also when `timeout` stopped it, which prints 124).
 - If the result says `running`, wait for it with `creative_get_sandbox_run`; do not start it again.
 
 ## 6. Look at a sheet or a frame
@@ -146,7 +146,7 @@ In one sandbox session that holds `beat_grid.py` and `assemble.py`:
    ```
 5. The film appears on the flow as a new video node. Label it "FILM - [title], [length]". Give the user the flow link; that is where they watch and download it.
 
-Check the film as you would a clip: run `check_clip.py` on it with `--samples` set to two per shot and no pins, write the sheet to `$OUT`, and look at it (section 6). Read the sheet, not the numbers: change over time means little across cuts. Look at the frames on both sides of every cut as well; `ffmpeg -i film.mp4 -vf "select='gt(scene,0.25)',showinfo" -an -f null -` lists the times where the picture really cuts, to compare with the plan.
+Look at the film as well: run `check_clip.py` on it with `--shot film`, `--samples` set to two per shot and no pins, write the sheet to `$OUT`, and look at it (section 6). For a film the script judges nothing about movement: the sheet is for your eyes. Look at the frames on both sides of every cut as well; `ffmpeg -i film.mp4 -vf "select='gt(scene,0.25)',showinfo" -an -f null -` lists the times where the picture really cuts, to compare with the plan.
 
 ## 9. Tier A crops without the frames skill
 

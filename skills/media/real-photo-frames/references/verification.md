@@ -41,7 +41,9 @@ Boxes are left, top, right, bottom as shares of the picture, so `0.57,0.55,0.83,
 | picture match and outline match per landmark | New view: is the landmark still there, at what size, moved how far? | 0.75 and above passes when the two searches agree on the place |
 | redrawn, clearly different | New view: how much of the frame is no longer the real photo | Report this share. It is the part that needs a real reference of its own, or a label |
 
-The script ends with exit status 1 when the verdict is `fail` and 0 otherwise. A `look at it` is settled on the side-by-side sheet (section 4).
+The script ends with exit status 1 when the verdict is `fail`, 0 for `pass` and `look at it`, and 2 when it did not run (a file that cannot be read): then nothing was judged. A `look at it` is settled on the side-by-side sheet (section 4).
+
+The frame-wide scores are averages, and an average hides a local change: a relit frame with one tower removed still scored 0.94 on its outlines. So the tiles decide as well. Any tile whose outlines changed makes the verdict `look at it`, with the place printed and red on the sheet, and more than 3% of them make it `fail`; where the frame had to stay a copy (outside an edit box, inside an extended frame), more than 3% of redrawn tiles is a `look at it` and more than 15% a `fail`. A changed tile can be a new shadow as well as a missing tower, which is why it asks for your eyes. For a relight SSIM is printed and not judged: it falls whenever the light changes.
 
 What the thresholds rest on: four frames and their controls, measured at full size on 12 December 2026. [S22]
 
@@ -54,6 +56,8 @@ What the thresholds rest on: four frames and their controls, measured at full si
 | The same picture zoomed 3% and shifted 2% | 0.92 after re-aligning | 0.93 | flagged as reframed |
 | A new view held to the same-view rule | 0.53 | 0.70 | fail, as it should |
 | Two unrelated pictures | -0.02 | 0.10 | fail |
+| A painted test scene, relit, with part of one building removed | 0.98 | 0.95 | look at it: 0.6% of the tiles changed |
+| The same scene with a third of its skyline removed, or its left third replaced by another place | | | fail: more than 3% of the tiles changed |
 | Landmarks in the new view | 0.97 to 1.00, searches agree | | pass |
 | Landmarks in the relit frame | 0.95 to 0.97, searches agree | | pass |
 | A landmark looked for in unrelated frames | picture search up to 0.77, outline search 0.33 to 0.46, places disagree | | fail |

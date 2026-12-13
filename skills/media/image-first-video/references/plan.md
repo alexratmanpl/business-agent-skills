@@ -18,7 +18,7 @@ A viewer stays with a film of a place when the picture makes them feel they are 
 Two things follow, and the rules in `SKILL.md` rest on them:
 
 - **A move between two crops of one photo has no life.** Both frames show the same instant, so nothing inside the picture can move. Every such shot we measured scored 0%, and the viewer called them "static images zooming in and out". They are also the only shots that are real in every frame.
-- **A live shot is real at its first frame, and the model invents the motion.** The place stays true if the fixed things in the frame (buildings, peaks, bridges) are still the photo's at the end. That is measured after the clip is made, not assumed.
+- **A live shot is real at its first frame, and the model invents the motion.** The place stays true if the fixed things in the frame (buildings, peaks, bridges) are still the photo's at the end. That is measured after the clip is made, not assumed. A reveal or a move between two viewpoints is a live shot too: its two pinned frames show different views, so the foreground moves against the background.
 
 Other kinds of film need other things. A product advert has to show the product, how it looks in use and the range on offer. Before borrowing this list for another genre, settle with the user what the viewer should feel or do, and build the beat sheet from that.
 

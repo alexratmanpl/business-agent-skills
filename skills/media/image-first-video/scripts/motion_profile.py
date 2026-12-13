@@ -24,11 +24,15 @@ pointer to the moments worth looking at. It cannot tell a pylon the photo shows 
 invented, it also fires on things that move fast through the scene, and it misses anything much thinner
 than a block.
 
+The first and the last half second of a clip have no such neighbours and are not compared. Nor is a moment
+at which the camera moves too fast to line the pictures up; the line says how many those were.
+
 --map writes four moments of the clip with the blocks that move on their own tinted red.
-Needs ffmpeg and ffprobe on PATH and numpy; --map also needs pillow. Always exits 0: it measures, it does
-not judge. check_clip.py --shot is the check that passes or fails a clip.
+Needs ffmpeg and ffprobe on PATH and numpy; --map also needs pillow. It measures and does not judge: the
+exit status is 0 whenever the clip could be read. check_clip.py is the check that passes or fails a clip.
 """
 import argparse
+import os
 import subprocess
 import numpy as np
 
@@ -53,7 +57,7 @@ def set_shape(width, height):
 
 def size_of(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
-                          "-of", "csv=p=0:s=x", path], capture_output=True, text=True, check=True).stdout
+                          "-of", "csv=p=0:s=x", "-i", os.path.abspath(path)], capture_output=True, text=True, check=True).stdout
     width, height = out.strip().splitlines()[0].split("x")[:2]
     return int(width), int(height)
 
@@ -61,7 +65,7 @@ def size_of(path):
 def frames(path):
     """The whole clip at the working size, as rgb. The clip is scaled to cover the working size and cut to it."""
     set_shape(*size_of(path))
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}", "-f", "rawvideo",
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.abspath(path), "-vf", f"fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}", "-f", "rawvideo",
                           "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
 
@@ -194,9 +198,13 @@ def pair(gray, i):
             float(np.abs(gray[i + step] - gray[i]).mean()))
 
 
-def profile(rgb):
+def gray_of(rgb):
+    """The clip as grey pictures, made frame by frame so that no float copy of the whole clip is held."""
+    return np.stack([frame.mean(axis=2, dtype=np.float32) for frame in rgb]) if len(rgb) else np.zeros((0, H, W), np.float32)
+
+
+def profile(gray):
     """One row per quarter second: time, travel, zoom, own motion, change."""
-    gray = rgb.astype(np.float32).mean(axis=3)
     rows = []
     for i in range(0, len(gray) - STEP, STEP):
         got = pair(gray, i)
@@ -296,10 +304,9 @@ def reads_as(travel, zoom, own):
     return "a still picture with a camera move" if moving else "a still picture"
 
 
-def draw_map(rgb, path):
+def draw_map(rgb, gray, path):
     """Four moments of the clip with the blocks that move on their own tinted red."""
     from PIL import Image, ImageDraw
-    gray = rgb.astype(np.float32).mean(axis=3)
     n = len(gray)
     sheet = Image.new("RGB", (W * 4 + 6, H * 4 + 6), (20, 20, 20))
     for k, share in enumerate((0.12, 0.37, 0.62, 0.85)):
@@ -326,10 +333,14 @@ def main():
     ap.add_argument("--map", help="write a picture here that shows where the clip moves on its own")
     a = ap.parse_args()
     rgb = frames(a.clip)
-    rows = profile(rgb)
+    gray = gray_of(rgb)
+    rows = profile(gray)
     sat, contrast = colour(rgb)
     length = len(rgb) / FPS
-    edges = [0.0] + [float(c) for c in a.cuts.split(",") if c] + [length]
+    cuts = sorted({float(c) for c in a.cuts.split(",") if c.strip()})
+    if any(not 0 < c < length for c in cuts):
+        ap.error(f"--cuts must lie inside the clip, which is {length:.2f} s long")
+    edges = [0.0] + cuts + [length]
     print(f"{a.clip}: {length:.1f} s, saturation {sat:.0f}/100, contrast {contrast:.0f}")
     print("  part          travel %w/s  zoom %/s  own motion %  change  reads as")
     for k in range(len(edges) - 1):
@@ -338,9 +349,9 @@ def main():
             travel, zoom, own, change = got
             print(f"  {edges[k]:4.1f}-{edges[k + 1]:4.1f} s  {travel:9.1f}  {zoom:+8.1f}  {own:11.0f}  {change:6.1f}  "
                   f"{reads_as(travel, zoom, own)}")
-    print("  crossing:", crossing_line(crossing(rgb.astype(np.float32).mean(axis=3))))
+    print("  crossing:", crossing_line(crossing(gray)))
     if a.map:
-        draw_map(rgb, a.map)
+        draw_map(rgb, gray, a.map)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
-1df510116543eb6ffbce6c24b92ea483  assemble.py
-d117865b135ff4282d4053533a715abf  beat_grid.py
-5a6c30f0b581c39fda5228de8e395c0f  check_clip.py
-38af0f1fbe1fece6d74ec4aa6401c060  motion_profile.py
-c671499ac52b061c86d6ab88ff0f5c8b  picture_match.py
+6716661fa22f24d8e44307579655ff20  assemble.py
+a4dffc390fa50d4ce3c33c5a107cb33a  beat_grid.py
+9f24c1021e039eaa2f1dc781b07af909  check_clip.py
+dfef43502ce1739fc50bd35cfd070f31  clip_pictures.py
+29b320024c84769483720c91fc52c691  motion_profile.py

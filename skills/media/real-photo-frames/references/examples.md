@@ -1,6 +1,6 @@
 # Examples
 
-Real runs with measured results. Use them to see what a finished piece of work looks like, not as templates to copy word for word. Source codes like [S22] point to `facts.md`.
+Real runs with measured results. Use them to see what a finished piece of work looks like, not as templates to copy word for word. They are this skill's own test runs: when you cite one to a user, say so, and never present it as something the user made. Source codes like [S22] point to `facts.md`.
 
 ## 1. Four frames made from three real photos
 

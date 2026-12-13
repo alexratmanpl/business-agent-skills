@@ -26,11 +26,13 @@ named version.
   has nothing moving in it. It names the moments at which something crosses the picture and writes
   the clip every half second for a person to judge, because it cannot tell a pylon from an
   invented streak. `scripts/assemble.py` and `scripts/beat_grid.py` make the edit;
-  `scripts/motion_profile.py` measures how much of a clip moves on its own.
+  `scripts/motion_profile.py` measures how much of a clip moves on its own, and
+  `scripts/clip_pictures.py` holds the picture comparisons the gate uses.
 - `real-photo-frames` ships `scripts/check_frame.py`, a gate that fails a generated frame whose
-  outlines, kept area or landmarks no longer match its photo.
+  outlines, kept area or landmarks no longer match its photo, and asks for a look when any one
+  part of it changed.
 - Both are on the file layout from the start. `image-first-video` declares a `SKILL.md` budget of
-  1,250 words; `real-photo-frames` takes the default. What each knows about models, prices, shots
+  1,200 words; `real-photo-frames` takes the default. What each knows about models, prices, shots
   and sources lives under `references/`, with a `facts.md` that says for every rule whether it is
   official, third-party, seen once in a run of our own, or untested. Script cases and behavioural
   cases are in `evals/`, which packaging leaves out.

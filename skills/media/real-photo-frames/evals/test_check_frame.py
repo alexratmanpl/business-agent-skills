@@ -53,6 +53,15 @@ def city(seed=7, w=1280, h=720):
     return Image.fromarray(a.astype(np.uint8))
 
 
+def sky_over(img, box):
+    """Paint the sky's own gradient over a box given in shares: whatever stood there is gone."""
+    out, (w, h) = img.copy(), img.size
+    d = ImageDraw.Draw(out)
+    for y in range(int(box[1] * h), int(box[3] * h)):
+        d.line([(int(box[0] * w), y), (int(box[2] * w), y)], fill=(int(120 + 80 * y / h), int(150 + 50 * y / h), int(200 - 60 * y / h)))
+    return out
+
+
 def relit(img):
     """Golden hour by arithmetic: darker, warmer, more contrast. No shape moves."""
     a = np.asarray(ImageEnhance.Contrast(img).enhance(1.15)).astype(np.float32)
@@ -74,6 +83,12 @@ class CheckFrame(unittest.TestCase):
         cleaned = real.copy()                                             # one thing removed: sky painted over a tower top
         ImageDraw.Draw(cleaned).rectangle([int(w * 0.44), int(h * 0.18), int(w * 0.56), int(h * 0.30)], fill=(150, 170, 180))
         cleaned.save(cls.p("cleaned.jpg"), quality=95)
+        relit(sky_over(real, (0.44, 0.15, 0.50, 0.50))).save(cls.p("relit_part_gone.jpg"), quality=92)    # part of a building removed
+        relit(sky_over(real, (0.30, 0.05, 0.62, 0.62))).save(cls.p("relit_block_gone.jpg"), quality=92)   # a third of the skyline removed
+        swapped = real.copy()                                             # the left third is another place
+        swapped.paste(city(seed=99).crop((0, 0, w // 3, h)), (0, 0))
+        relit(swapped).save(cls.p("relit_third_swapped.jpg"), quality=92)
+        sky_over(cleaned, (0.74, 0.15, 0.84, 0.55)).save(cls.p("cleaned_and_more.jpg"), quality=95)       # a clean-up that also took a tower elsewhere
         wide = Image.new("RGB", (int(w * 4 / 3), h), (90, 120, 150))      # the photo in the middle of a wider canvas
         wide.paste(real, (int(w / 6), 0))
         wide.save(cls.p("wide.jpg"), quality=95)
@@ -108,6 +123,34 @@ class CheckFrame(unittest.TestCase):
     def test_another_place_fails(self):
         code, out, res = self.check("same", self.p("real.png"), self.p("other.png"))
         self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+
+    def test_a_relit_frame_with_part_of_a_building_gone_does_not_pass(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("relit_part_gone.jpg"))
+        self.assertNotEqual(res["verdict"], "pass", out)
+        self.assertGreater(res["changed_tiles_share"], 0, out)
+
+    def test_a_relit_frame_with_a_third_of_the_skyline_gone_fails(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("relit_block_gone.jpg"))
+        self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+
+    def test_a_relit_frame_whose_left_third_is_another_place_fails(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("relit_third_swapped.jpg"))
+        self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+
+    def test_a_clean_up_that_also_removed_a_tower_elsewhere_does_not_pass(self):
+        code, out, res = self.check("same", self.p("real.png"), self.p("cleaned_and_more.jpg"), "--edit", "0.42,0.16,0.58,0.32")
+        self.assertNotEqual(res["verdict"], "pass", out)
+
+    def test_the_photo_is_not_put_back_into_a_frame_that_failed(self):
+        code, out, res = self.check("contains", self.p("real.png"), self.p("other.png"), "--composite", self.p("never.png"))
+        self.assertEqual((code, res["verdict"]), (1, "fail"), out)
+        self.assertFalse(os.path.exists(self.p("never.png")), out)
+
+    def test_a_missing_file_is_not_reported_as_a_failed_frame(self):
+        done = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "check_frame.py"), "same", self.p("real.png"),
+                               self.p("no_such_frame.jpg")], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
+        self.assertIn("did not run", done.stderr)
 
     def test_a_clean_up_passes_when_the_rest_is_a_copy(self):
         code, out, res = self.check("same", self.p("real.png"), self.p("cleaned.jpg"), "--edit", "0.42,0.16,0.58,0.32")

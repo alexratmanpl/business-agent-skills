@@ -7,12 +7,15 @@
 
 Uses librosa when it is installed, otherwise a small numpy estimator. The beats found are then fitted
 to one steady grid that starts at the beginning of the track; the tempo and the cut points come from
-that grid. If the beats do not fit a steady grid the script says so: check those by ear.
+that grid. If the beats do not fit a steady grid the script says so: check those by ear. The numpy
+estimator always returns an even grid, whatever the music does, so with --json it reports "steady" as
+null: check its grid by ear unless the track has a clear, steady beat.
 
 Needs ffmpeg on PATH and numpy.
 """
 import argparse
 import json
+import os
 import subprocess
 
 import numpy as np
@@ -21,7 +24,7 @@ SR = 22050
 
 
 def decode(path):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.abspath(path), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).astype(np.float64)
 
@@ -84,9 +87,13 @@ def main():
     ap.add_argument("--until", type=float, default=0, help="stop after this many seconds")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    if a.every < 0 or a.first < 0 or a.until < 0:
+        ap.error("--every, --first and --until cannot be negative")
 
     y = decode(a.audio)
     length = len(y) / SR
+    if length < 3:
+        ap.error(f"{a.audio} is {length:.1f} s long: too short to find a beat in")
     guess, beats, method = find_beats(y)
     beats = np.asarray(beats, dtype=np.float64)
     grid = steady_grid(beats)
@@ -101,7 +108,8 @@ def main():
         points = points[points <= a.until]
     cuts = points[a.first::a.every] if a.every else np.array([])
     if a.json:
-        print(json.dumps({"tempo_bpm": round(tempo, 2), "method": method, "steady": steady,
+        # only librosa's beats are measured one by one; the numpy estimate is an even grid by construction
+        print(json.dumps({"tempo_bpm": round(tempo, 2), "method": method, "steady": steady if method == "librosa" else None,
                           "first_beat_s": round(float(points[0]), 3) if len(points) else None,
                           "beats_s": [round(float(b), 3) for b in points],
                           "cuts_s": [round(float(c), 3) for c in cuts]}))

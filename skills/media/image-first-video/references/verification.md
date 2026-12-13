@@ -23,19 +23,22 @@ One command per clip answers four questions and ends in one verdict:
 
 ```bash
 # a live shot: first frame pinned, three to six fixed things boxed, half-second sheets to look through
-python3 scripts/check_clip.py shot1.mp4 --first s1_first.png --shot live --sheet s1_check.jpg --look s1_look \
+python3 scripts/check_clip.py shot1.mp4 --shot live --first s1_first.png --sheet s1_check.jpg --look s1_look \
         --hold palace=0.29,0.06,0.40,0.23 --hold hotel=0.30,0.29,0.46,0.47 --hold left_wing=0.15,0.36,0.31,0.72
 
 # a still move cut from one photo: both ends pinned, every sampled frame matched to the photo
-python3 scripts/check_clip.py shot2.mp4 --first s2_first.png --last s2_last.png --shot still \
+python3 scripts/check_clip.py shot2.mp4 --shot still --first s2_first.png --last s2_last.png \
         --source photo.jpg --region 0.33,0,0.886,1 --sheet s2_check.jpg
 ```
+
+`--shot` is required. A reveal or a move between two viewpoints is a live shot with a last frame: give it `--shot live` and `--last`. A finished film takes `--shot film`, which writes frames to look at and judges nothing about movement.
 
 | Verdict | Exit status | Meaning |
 |---|---|---|
 | `PASS` | 0 | Nothing measured speaks against the clip. Look through the sheets all the same |
 | `LOOK` | 0 | Nothing failed, and one or more lines need your eyes. Each LOOK line says what to look at |
 | `FAIL` | 1 | A pin did not hold, a fixed thing changed or was lost, or a live shot has no life. Trim or redo |
+| none | 2 | The check did not run: a file that cannot be read, a wrong argument. Nothing was judged, so nothing is redone on its account |
 
 `--help` lists every rule. The script measures; it cannot see. A LOOK line is a question it puts to you, and the half-second sheets are there because some defects have no number at all.
 
@@ -64,11 +67,26 @@ A live shot has no last frame to compare with, so follow the things that must no
 | holds | Found at every second with a match of 0.75 or more | Nothing |
 | look at it | The match fell to between 0.60 and 0.75; or the thing was not found at one moment and came back; or it was found at under half its size | Look at the contact sheet at that second. A near building that the camera approaches changes its angle and scores lower while staying the same building. A thing that vanished and came back was hidden, often by whatever section 6 points at. A thing that shrank that far is usually a false match |
 | changed or lost | Below 0.60 and not found again: the clip fails | Treat it as redrawn until your eyes say otherwise. Trim the clip before that second or redo it |
-| out of the picture | The camera moved past it | Not counted. Box something nearer the middle if too many leave |
+| out of the picture | The camera moved past it: it was found, well, with most of it past the edge, or it was not found where the move of the other things leads it out | Not counted. Box something nearer the middle if too many leave; when none is followed to the end, the check says so as a LOOK |
+
+A thing that is sliding out of the picture is scored on the part of it still in view. A thing that is not found and should still be in view counts as lost, at the edge as well as in the middle.
 
 A thing with a thin shape (a pylon, a mast, a crane) cannot be followed: its box holds more background than thing. Box the solid things around it.
 
-What we have seen. In a 4-second forward glide over a city square, five of six buildings scored between 0.83 and 0.98 at every second against the real photo; the sixth, the one nearest the camera, fell from 0.90 to 0.71 while it grew by 16%, and was the same building by eye. In an 8-second flight toward a skyline the towers were lost after 2.5 seconds: the model had replaced them. In a 4-second flight that ended earlier, the same towers held to the end at 0.94. In synthetic tests a building that was painted over fell below 0.60 at the next second, one whose windows were blurred away fell to 0.69 and then to 0.43, one that was covered for half a second came back at 0.97, and a still skyline under a push-in stayed at 0.83 or above. The limits are provisional: three real clips and a handful of synthetic ones. [S29] [S31]
+What we have seen. In a 4-second forward glide over a city square, five of six buildings scored between 0.83 and 0.98 at every second against the real photo; the sixth, the one nearest the camera, fell from 0.90 to 0.71 while it grew by 16%, and was the same building by eye. In an 8-second flight toward a skyline the towers were lost after 2.5 seconds: the model had replaced them. In a 4-second flight that ended earlier, the same towers held to the end at 0.94. In synthetic tests a building that was painted over fell below 0.60 at the next second, one whose windows were blurred away fell to 0.69 and then to 0.43, one that was covered for half a second came back at 0.97, and a still skyline under a push-in stayed at 0.83 or above. The limits are provisional: three real clips and a handful of synthetic ones. Those real clips were measured before things at the edge were scored on their visible part; a thing fully in view scores as it did. [S29] [S31]
+
+How far to trust the verdicts, from synthetic clips with six things boxed in each [S33]:
+
+| What happened to a boxed thing | What the check said |
+|---|---|
+| Replaced after 2 seconds by sky, by paint or by another building (162 clips) | "changed or lost" in all 162 |
+| A third of its box replaced (27 clips) | "changed or lost" in 6, "look at it" in 21 |
+| A fifth of its box replaced (27 clips) | "look at it" in 15, "holds" in 12 |
+| A seventh of its box replaced (27 clips) | "look at it" in 4, "holds" in 23 |
+| Nothing, while another thing in the clip was replaced (729 things) | "holds" for 698, "look at it" for 30, "changed or lost" for one: a thing sliding out at the edge, next to the replaced one |
+| Nothing, in a clean clip (54 things in 9 clips) | "holds" for 53, "look at it" for one that slid out at the edge under a fast zoom. No clean clip failed |
+
+So a change that covers less than about a third of a box can pass: box the thing itself, tightly, and go through the sheets. Followed alone, the thing at the edge was called lost as it left the picture, because one thing does not tell the check how the camera moved. Box three or more, and look at the sheet before paying again on account of a thing at the edge.
 
 This check follows shapes. It does not notice a small invented detail on a building that otherwise matches, and it says nothing about the things that move. Those are the model's own in every live shot.
 
@@ -110,7 +128,7 @@ The crossing line compares every quarter second with the picture half a second e
 | 6% to 10% from 1.5 to 2.25 s | A 4-second dive along a bridge: blurred streaks swept across the lens where the camera flew through the cables. The viewer called the clip "immediately not real" |
 | 4% to 9% from 2.75 to 3.25 s, in the same clip | The real pylon of the bridge passing the camera |
 
-The last two rows are the limit of this check: **it cannot tell a thing the photo shows from a thing the model invented.** It also fires on anything that moves fast through the scene, it misses things much thinner than a block, it says nothing where the camera moves too fast to line pictures up (it prints how many moments those were), and it does not see a thing that stays in one place for the whole clip, such as a propeller in a corner. So the rule is not in the script:
+The last two rows are the limit of this check: **it cannot tell a thing the photo shows from a thing the model invented.** It also fires on anything that moves fast through the scene, it misses things much thinner than a block, and it does not see a thing that stays in one place for the whole clip, such as a propeller in a corner. Where it cannot line pictures up (a whip-pan, the first and last half second, a clip of about a second) it measures nothing: that is a LOOK line of its own, and `--look` adds those moments to the sheets. So the rule is not in the script:
 
 **Anything in the clip that the first frame does not show fails the shot.** Open every half-second sheet. For each moment the crossing line names, and for anything else that catches your eye, find the thing in the first frame. If you can point to it there and it still looks like itself as it passes, it is the place: a pylon, a mast, a tram. If it is a smear, a streak, or a shape you cannot point to, the shot fails, however good the rest looks. [S31] [S32]
 
